@@ -49,28 +49,28 @@ const ICONS = {
 
 /* ── Bildschirme ── */
 const screenWelcome = () => `
-  <main class="screen" id="main" tabindex="-1">
-    <div class="hero">
-      <div class="hero-mark" aria-hidden="true">${ICONS.logo}</div>
+  <main class="sup-screen" id="main" tabindex="-1">
+    <div class="sup-hero">
+      <div class="sup-hero-mark" aria-hidden="true">${ICONS.logo}</div>
       <h1>Willkommen</h1>
-      <div class="cta">
-        <button class="btn btn-primary btn-full" data-act="signin">Mit Google anmelden</button>
-        ${state.signInError ? `<p class="error-line" role="alert">${esc(state.signInError)}</p>` : ''}
+      <div class="sup-cta">
+        <button class="sup-btn sup-btn-primary sup-btn-full" data-act="signin">Mit Google anmelden</button>
+        ${state.signInError ? `<p class="sup-error-line" role="alert">${esc(state.signInError)}</p>` : ''}
       </div>
     </div>
   </main>`;
 
 const screenLoading = () => `
-  <main class="screen"><div class="hero hero--mid"><p class="boot-msg">Plan wird geladen…</p></div></main>`;
+  <main class="sup-screen"><div class="sup-hero sup-hero--mid"><p class="sup-boot-msg">Plan wird geladen…</p></div></main>`;
 
 const screenEmpty = () => `
-  <main class="screen" id="main" tabindex="-1">
-    <div class="hero">
+  <main class="sup-screen" id="main" tabindex="-1">
+    <div class="sup-hero">
       <h2>${state.error ? 'Plan konnte nicht geladen werden' : 'Noch kein Plan für dich'}</h2>
       <p>${state.error
         ? 'Prüf deine Verbindung und versuch es noch einmal.'
         : 'Dein Coach stellt ihn bereit.'}</p>
-      ${state.error ? `<div class="cta"><button class="btn btn-secondary btn-full" data-act="retry">Erneut versuchen</button></div>` : ''}
+      ${state.error ? `<div class="sup-cta"><button class="sup-btn sup-btn-secondary sup-btn-full" data-act="retry">Erneut versuchen</button></div>` : ''}
     </div>
   </main>`;
 
@@ -88,9 +88,9 @@ const versionChip = () => {
   const v = versionOf(state.plan);
   if (state.seenVersion === v) return '';
   return `
-    <div class="note-card note-card--done head--mb">
-      <span class="tag tag-done">Neue Plan-Version ${v}</span>
-      <button class="btn btn-secondary btn-full" data-act="confirm-version">Gelesen — bestätigen</button>
+    <div class="sup-note-card sup-note-card--done sup-head--mb">
+      <span class="sup-tag sup-tag-done">Neue Plan-Version ${v}</span>
+      <button class="sup-btn sup-btn-secondary sup-btn-full" data-act="confirm-version">Gelesen — bestätigen</button>
     </div>`;
 };
 
@@ -102,26 +102,26 @@ const exKeyOf = (ex) => String(ex.id ?? ex.name);
 const exerciseCard = (ex, done) => {
   const key = esc(exKeyOf(ex));
   const head = `
-    <span class="check" aria-hidden="true">✓</span>
-    <span class="ex-body">
-      <span class="ex-name">${esc(ex.name ?? 'Übung')}</span>
-      <span class="ex-meta">${esc(setsSummary(ex))}</span>
-      ${ex.note ? `<span class="ex-note">${esc(ex.note)}</span>` : ''}
+    <span class="sup-check" aria-hidden="true">✓</span>
+    <span class="sup-ex-body">
+      <span class="sup-ex-name">${esc(ex.name ?? 'Übung')}</span>
+      <span class="sup-ex-meta">${esc(setsSummary(ex))}</span>
+      ${ex.note ? `<span class="sup-ex-note">${esc(ex.note)}</span>` : ''}
     </span>`;
   if (!hasSetGrid(ex)) {
     return `<button class="exrow" data-act="toggle-ex" data-ex="${key}" aria-pressed="${done ? 'true' : 'false'}">${head}</button>`;
   }
   const sets = setsOf(ex);
   const doneIdxs = state.setsDoneToday[exKeyOf(ex)] ?? [];
-  return `<div class="exrow exrow--grid${done ? ' is-done' : ''}">
-    <div class="ex-head">${head}</div>
-    <div class="setgrid">
+  return `<div class="exrow sup-exrow--grid${done ? ' sup-is-done' : ''}">
+    <div class="sup-ex-head">${head}</div>
+    <div class="sup-setgrid">
       ${sets.map((s, i) => {
         const sd = doneIdxs.includes(i);
-        return `<button class="setrow" data-act="toggle-set" data-ex="${key}" data-idx="${i}" aria-pressed="${sd ? 'true' : 'false'}">
-          <span class="set-no">${i + 1}</span>
-          <span class="set-vals">${esc(setLabel(s))}</span>
-          <span class="set-check" aria-hidden="true">✓</span>
+        return `<button class="sup-setrow" data-act="toggle-set" data-ex="${key}" data-idx="${i}" aria-pressed="${sd ? 'true' : 'false'}">
+          <span class="sup-set-no">${i + 1}</span>
+          <span class="sup-set-vals">${esc(setLabel(s))}</span>
+          <span class="sup-set-check" aria-hidden="true">✓</span>
         </button>`;
       }).join('')}
     </div>
@@ -132,16 +132,16 @@ const screenToday = () => {
   const s = state.session ?? { state: 'none' };
 
   if (s.state === 'none') {
-    return `<main class="screen" id="main" tabindex="-1">
-      <div class="hero hero--mid"><h2>Dein Plan wird gerade vorbereitet</h2>
+    return `<main class="sup-screen" id="main" tabindex="-1">
+      <div class="sup-hero sup-hero--mid"><h2>Dein Plan wird gerade vorbereitet</h2>
       <p>Dein Coach hat noch keine Trainingstage hinterlegt.</p></div>
     </main>${tabBar()}`;
   }
 
   if (s.state === 'rest') {
     const when = s.inDays === 1 ? 'morgen' : `am ${weekdayFull(s.weekday)}`;
-    return `<main class="screen" id="main" tabindex="-1">
-      <div class="hero hero--mid">
+    return `<main class="sup-screen" id="main" tabindex="-1">
+      <div class="sup-hero sup-hero--mid">
         <h2>Heute Pause.</h2>
         <p>${s.routine ? `Nächste Einheit ${when}: <strong>${esc(s.routine.label ?? 'Training')}</strong>` : 'Deine nächste Einheit folgt.'}</p>
       </div>
@@ -157,29 +157,29 @@ const screenToday = () => {
     ? 'Deine nächste Einheit'
     : `Heute · ${headDate()}${s.state === 'done' ? ' · erledigt' : ''}`;
 
-  return `<main class="screen" id="main" tabindex="-1">
-    <header class="head head--mb">
+  return `<main class="sup-screen" id="main" tabindex="-1">
+    <header class="sup-head sup-head--mb">
       <div>
-        <p class="kicker">${esc(kicker)}</p>
-        <h1 class="title">${esc(r?.label ?? 'Dein Training')}</h1>
+        <p class="sup-kicker">${esc(kicker)}</p>
+        <h1 class="sup-title">${esc(r?.label ?? 'Dein Training')}</h1>
       </div>
-      <button class="iconbtn" data-act="open-sheet" aria-label="Einstellungen">${ICONS.gear}</button>
+      <button class="sup-iconbtn" data-act="open-sheet" aria-label="Einstellungen">${ICONS.gear}</button>
     </header>
     ${versionChip()}
-    <div class="row row--tags">
-      ${state.plan?.name ? `<span class="tag">${esc(state.plan.name)}</span>` : ''}
-      <span class="tag">${total} ${total === 1 ? 'Übung' : 'Übungen'}</span>
+    <div class="sup-row sup-row--tags">
+      ${state.plan?.name ? `<span class="sup-tag">${esc(state.plan.name)}</span>` : ''}
+      <span class="sup-tag">${total} ${total === 1 ? 'Übung' : 'Übungen'}</span>
     </div>
-    <div class="meter">
-      <div class="progress"><i data-progress="${total ? Math.round((doneCount / total) * 100) : 0}"></i></div>
+    <div class="sup-meter">
+      <div class="sup-progress"><i data-progress="${total ? Math.round((doneCount / total) * 100) : 0}"></i></div>
       <p>${doneCount}/${total} erledigt</p>
     </div>
-    <div class="stack">
-      <div class="exwrap">
+    <div class="sup-stack">
+      <div class="sup-exwrap">
         ${exercises.map((ex) => exerciseCard(ex, state.doneToday.includes(String(ex.id ?? ex.name)))).join('')}
       </div>
       ${allDone ? `
-        <div class="note-card note-card--done" role="status">
+        <div class="sup-note-card sup-note-card--done" role="status">
           <strong>Erledigt — gut gemacht.</strong>
           ${s.next?.routine ? `<p>Nächste Einheit: ${esc(s.next.routine.label ?? '')}.</p>` : ''}
         </div>` : ''}
@@ -193,33 +193,33 @@ const screenPlan = () => {
   const week = currentWeek(plan);
   const version = versionOf(plan);
   return `
-    <main class="screen" id="main" tabindex="-1">
-      <header class="head head--mb">
+    <main class="sup-screen" id="main" tabindex="-1">
+      <header class="sup-head sup-head--mb">
         <div>
-          <p class="kicker">${esc(plan?.name ?? 'Dein Plan')}</p>
-          <h1 class="title">Dein Plan</h1>
+          <p class="sup-kicker">${esc(plan?.name ?? 'Dein Plan')}</p>
+          <h1 class="sup-title">Dein Plan</h1>
         </div>
-        <button class="iconbtn" data-act="open-sheet" aria-label="Einstellungen">${ICONS.gear}</button>
+        <button class="sup-iconbtn" data-act="open-sheet" aria-label="Einstellungen">${ICONS.gear}</button>
       </header>
       ${versionChip()}
-      <div class="row row--tags">
-        <span class="tag tag-accent">Version ${version}</span>
-        ${week && plan?.totalWeeks ? `<span class="tag">Woche ${week} von ${esc(plan.totalWeeks)}</span>` : ''}
-        <span class="tag">${routines.length} ${routines.length === 1 ? 'Trainingstag' : 'Trainingstage'}</span>
+      <div class="sup-row sup-row--tags">
+        <span class="sup-tag sup-tag-accent">Version ${version}</span>
+        ${week && plan?.totalWeeks ? `<span class="sup-tag">Woche ${week} von ${esc(plan.totalWeeks)}</span>` : ''}
+        <span class="sup-tag">${routines.length} ${routines.length === 1 ? 'Trainingstag' : 'Trainingstage'}</span>
       </div>
       ${plan?.description ? `
-        <div class="note-card head--mb">
-          <p class="kicker">Hinweis von deinem Coach</p>
+        <div class="sup-note-card sup-head--mb">
+          <p class="sup-kicker">Hinweis von deinem Coach</p>
           <p>${esc(plan.description)}</p>
         </div>` : ''}
-      <div class="stack">
+      <div class="sup-stack">
         ${routines.map((r) => `
-          <details class="day card">
+          <details class="sup-day sup-card">
             <summary>
-              <span class="summary">
+              <span class="sup-summary">
                 <span>
-                  <span class="s-title">${esc(r.label ?? 'Trainingstag')}</span>
-                  <span class="s-meta">
+                  <span class="sup-s-title">${esc(r.label ?? 'Trainingstag')}</span>
+                  <span class="sup-s-meta">
                     ${r.weekdays?.length ? `${r.weekdays.map((w) => WEEKDAY_LABELS[w]).join(' · ')} — ` : ''}${(r.exercises ?? []).length} ${(r.exercises ?? []).length === 1 ? 'Übung' : 'Übungen'}
                   </span>
                 </span>
@@ -227,7 +227,7 @@ const screenPlan = () => {
               </span>
             </summary>
             <ol>
-              ${(r.exercises ?? []).map((ex) => `<li><span>${esc(ex.name ?? 'Übung')}</span><span class="ex-meta">${esc(setsSummary(ex))}</span></li>`).join('')}
+              ${(r.exercises ?? []).map((ex) => `<li><span>${esc(ex.name ?? 'Übung')}</span><span class="sup-ex-meta">${esc(setsSummary(ex))}</span></li>`).join('')}
             </ol>
           </details>`).join('')}
       </div>
@@ -243,28 +243,28 @@ const sheetEl = () => {
       ? 'In Safari: Teilen-Taste ⟶ »Zum Home-Bildschirm«.'
       : 'Im Browser-Menü: »App installieren«.';
   return `
-    <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
-      <div class="head" >
-        <h2 class="sheet-title" id="sheet-title">Einstellungen</h2>
-        <button class="iconbtn iconbtn--sm" data-act="close-sheet" aria-label="Schließen" autofocus>✕</button>
+    <dialog class="sup-sheet" id="sheet" aria-labelledby="sheet-title">
+      <div class="sup-head" >
+        <h2 class="sup-sheet-title" id="sheet-title">Einstellungen</h2>
+        <button class="sup-iconbtn sup-iconbtn--sm" data-act="close-sheet" aria-label="Schließen" autofocus>✕</button>
       </div>
-      <div class="sheet-body">
-        <div class="sheet-row"><span>Angemeldet</span><span class="value">${esc(state.user?.email ?? '—')}</span></div>
-        <div class="sheet-row"><span>App installieren</span><span class="value">${esc(installHint)}</span></div>
-        <div class="stack">
-          <label class="field">
-            <span class="label">Rückmeldung an deinen Coach — Frage zum Plan, eine Übung, ein Termin</span>
-            <textarea class="textarea" data-input="note" maxlength="2000">${esc(state.note)}</textarea>
+      <div class="sup-sheet-body">
+        <div class="sup-sheet-row"><span>Angemeldet</span><span class="sup-value">${esc(state.user?.email ?? '—')}</span></div>
+        <div class="sup-sheet-row"><span>App installieren</span><span class="sup-value">${esc(installHint)}</span></div>
+        <div class="sup-stack">
+          <label class="sup-field">
+            <span class="sup-label">Rückmeldung an deinen Coach — Frage zum Plan, eine Übung, ein Termin</span>
+            <textarea class="sup-textarea" data-input="note" maxlength="2000">${esc(state.note)}</textarea>
           </label>
           ${state.noteStatus === 'sent'
-            ? '<p role="status" class="tag tag-done">Gesendet.</p>'
+            ? '<p role="status" class="sup-tag sup-tag-done">Gesendet.</p>'
             : state.noteStatus === 'error'
-              ? '<p class="error-line" role="alert">Konnte nicht gespeichert werden — versuch es später noch einmal (offline?).</p>'
+              ? '<p class="sup-error-line" role="alert">Konnte nicht gespeichert werden — versuch es später noch einmal (offline?).</p>'
               : ''}
-          <button class="btn btn-secondary btn-full" data-act="send-note" ${state.note.trim() ? '' : 'disabled'}>Senden</button>
+          <button class="sup-btn sup-btn-secondary sup-btn-full" data-act="send-note" ${state.note.trim() ? '' : 'disabled'}>Senden</button>
         </div>
-        <button class="btn btn-secondary btn-full" data-act="signout">Abmelden</button>
-        <p class="foot-note">Mein Training · von deinem Coach · VitalOS</p>
+        <button class="sup-btn sup-btn-secondary sup-btn-full" data-act="signout">Abmelden</button>
+        <p class="sup-foot-note">Mein Training · von deinem Coach · VitalOS</p>
       </div>
     </dialog>`;
 };
@@ -272,8 +272,8 @@ const sheetEl = () => {
 /* ── Render ── */
 function render() {
   const banners = [
-    DEMO ? '<div class="banner" role="status">Demo-Modus — Beispieldaten</div>' : '',
-    state.offline ? '<div class="banner" role="status">Offline — Änderungen werden später gespeichert.</div>' : '',
+    DEMO ? '<div class="sup-banner" role="status">Demo-Modus — Beispieldaten</div>' : '',
+    state.offline ? '<div class="sup-banner" role="status">Offline — Änderungen werden später gespeichert.</div>' : '',
   ].join('');
 
   let html;
