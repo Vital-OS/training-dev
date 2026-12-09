@@ -4,3 +4,5 @@ dist-versions/
 firebase.config.js
 RESULTS.md
 pnpm-debug.log*
+.firebase/
+firebase-debug.log
