@@ -1,0 +1,21 @@
+{
+  "name": "vos-training",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-miniapp.mjs training",
+    "deploy": "node scripts/build-miniapp.mjs training --deploy",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.4.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@firebase/util",
+      "protobufjs"
+    ]
+  }
+}

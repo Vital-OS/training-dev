@@ -1,0 +1,6 @@
+node_modules/
+dist-*/
+dist-versions/
+firebase.config.js
+RESULTS.md
+pnpm-debug.log*
