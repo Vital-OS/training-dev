@@ -4,7 +4,7 @@
     {
       "id": "training",
       "kind": "static",
-      "dir": ".",
+      "dir": "app",
       "site": "vos-training",
       "name": "Mein Training",
       "short": "Training",
@@ -12,7 +12,7 @@
       "description": "Dein Trainingsplan von deinem Coach — Klienten-App, simpel auf dem Handy",
       "accent": "#35c2ac",
       "paths": [
-        "."
+        "app/"
       ]
     }
   ]

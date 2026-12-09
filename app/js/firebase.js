@@ -8,7 +8,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getAuth, GoogleAuthProvider, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { config } from '../firebase.config.js';
+import { config } from '../../firebase.config.js';
 
 let app = null;
 let db = null;
