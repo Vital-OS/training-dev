@@ -46,12 +46,15 @@ export async function loadCompletions(uid, planId) {
 
 // Ein Tag = ein Doc (id = Datum): offline-fähig, idempotent, und für plan-dev
 // als Abschluss zählbar (routineId/completedAt wie completeRoutine).
-export async function saveDay(uid, planId, routine, dateKey, doneExerciseIds) {
+// setLogs (v2, additiv): { [exId]: [satzIndex,…] } — Satz-Status des Tages,
+// damit der Klient jede Session mit denselben Sätzen weitermacht.
+export async function saveDay(uid, planId, routine, dateKey, doneExerciseIds, setLogs = {}) {
   const ref = doc(db, 'fitness', uid, 'macrocycles', planId, 'completions', dateKey);
   await setDoc(ref, {
     routineId: routine?.id ?? null,
     date: dateKey,
     doneExerciseIds,
+    setLogs,
     completedAt: new Date().toISOString(),
   });
 }

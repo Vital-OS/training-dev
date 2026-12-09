@@ -4,6 +4,7 @@ import {
   WEEKDAY_LABELS, weekdayFull, headDate, localDay, todaySession,
   routinesOf, setsSummary, versionOf, currentWeek, doneIdsOn,
 } from './schedule.js';
+import { hasSetGrid, setsOf, setLabel, toggleSetIdx, isExerciseDone } from './sets.js';
 import * as api from './data.js';
 import { demoUser, demoPlan, demoCompletions } from './demo.js';
 
@@ -24,6 +25,7 @@ const state = {
   completions: [],
   session: null,
   doneToday: [],
+  setsDoneToday: {},
   tab: 'today',
   offline: !navigator.onLine,
   sheetOpen: false,
@@ -86,21 +88,45 @@ const versionChip = () => {
   const v = versionOf(state.plan);
   if (state.seenVersion === v) return '';
   return `
-    <div class="note-card note-card--gold head--mb">
-      <span class="tag tag-gold">Neue Plan-Version ${v}</span>
+    <div class="note-card note-card--done head--mb">
+      <span class="tag tag-done">Neue Plan-Version ${v}</span>
       <button class="btn btn-secondary btn-full" data-act="confirm-version">Gelesen — bestätigen</button>
     </div>`;
 };
 
-const exerciseCard = (ex, done) => `
-  <button class="exrow" data-act="toggle-ex" data-ex="${esc(ex.id ?? ex.name)}" aria-pressed="${done ? 'true' : 'false'}">
+// Übungskarte (v2): mit Coach-Satzvorlage → Satz-Grid wie im Session-View des
+// Coach-Systems — jeder Satz einzeln abhakbar, Übung erledigt sich selbst.
+// Ohne Satzvorlage → ganze Übung abhakbar (wie v1).
+const exKeyOf = (ex) => String(ex.id ?? ex.name);
+
+const exerciseCard = (ex, done) => {
+  const key = esc(exKeyOf(ex));
+  const head = `
     <span class="check" aria-hidden="true">✓</span>
     <span class="ex-body">
       <span class="ex-name">${esc(ex.name ?? 'Übung')}</span>
       <span class="ex-meta">${esc(setsSummary(ex))}</span>
       ${ex.note ? `<span class="ex-note">${esc(ex.note)}</span>` : ''}
-    </span>
-  </button>`;
+    </span>`;
+  if (!hasSetGrid(ex)) {
+    return `<button class="exrow" data-act="toggle-ex" data-ex="${key}" aria-pressed="${done ? 'true' : 'false'}">${head}</button>`;
+  }
+  const sets = setsOf(ex);
+  const doneIdxs = state.setsDoneToday[exKeyOf(ex)] ?? [];
+  return `<div class="exrow exrow--grid${done ? ' is-done' : ''}">
+    <div class="ex-head">${head}</div>
+    <div class="setgrid">
+      ${sets.map((s, i) => {
+        const sd = doneIdxs.includes(i);
+        return `<button class="setrow" data-act="toggle-set" data-ex="${key}" data-idx="${i}" aria-pressed="${sd ? 'true' : 'false'}">
+          <span class="set-no">${i + 1}</span>
+          <span class="set-vals">${esc(setLabel(s))}</span>
+          <span class="set-check" aria-hidden="true">✓</span>
+        </button>`;
+      }).join('')}
+    </div>
+  </div>`;
+};
 
 const screenToday = () => {
   const s = state.session ?? { state: 'none' };
@@ -153,7 +179,7 @@ const screenToday = () => {
         ${exercises.map((ex) => exerciseCard(ex, state.doneToday.includes(String(ex.id ?? ex.name)))).join('')}
       </div>
       ${allDone ? `
-        <div class="note-card note-card--gold" role="status">
+        <div class="note-card note-card--done" role="status">
           <strong>Erledigt — gut gemacht.</strong>
           ${s.next?.routine ? `<p>Nächste Einheit: ${esc(s.next.routine.label ?? '')}.</p>` : ''}
         </div>` : ''}
@@ -231,7 +257,7 @@ const sheetEl = () => {
             <textarea class="textarea" data-input="note" maxlength="2000">${esc(state.note)}</textarea>
           </label>
           ${state.noteStatus === 'sent'
-            ? '<p role="status" class="tag tag-gold">Gesendet.</p>'
+            ? '<p role="status" class="tag tag-done">Gesendet.</p>'
             : state.noteStatus === 'error'
               ? '<p class="error-line" role="alert">Konnte nicht gespeichert werden — versuch es später noch einmal (offline?).</p>'
               : ''}
@@ -303,8 +329,22 @@ function refreshSession() {
   const s = state.session;
   if (s?.routine && (s.state === 'open' || s.state === 'done')) {
     state.doneToday = doneIdsOn(state.completions, s.routine.id).map(String);
+    // Satz-Status des Tages aus dem Abschluss-Doc; fehlt er (alte v1-Daten),
+    // gilt eine erledigte Übung als komplett abgehakt — visuell konsistent.
+    const dayDoc = state.completions.find(
+      (c) => c.routineId === (s.routine?.id ?? null) && c.date === localDay(),
+    );
+    const logs = { ...(dayDoc?.setLogs ?? {}) };
+    for (const ex of s.routine.exercises ?? []) {
+      const key = exKeyOf(ex);
+      if (hasSetGrid(ex) && state.doneToday.includes(key) && !logs[key]) {
+        logs[key] = setsOf(ex).map((_, i) => i);
+      }
+    }
+    state.setsDoneToday = logs;
   } else {
     state.doneToday = [];
+    state.setsDoneToday = {};
   }
 }
 
@@ -317,7 +357,24 @@ function toggleExercise(exKey) {
     navigator.vibrate?.(8);
   }
   state.doneToday = [...set];
-  if (!DEMO) fireAndForget(api.saveDay(state.user.uid, state.plan.id, state.session.routine, localDay(), state.doneToday));
+  if (!DEMO) fireAndForget(api.saveDay(state.user.uid, state.plan.id, state.session.routine, localDay(), state.doneToday, state.setsDoneToday));
+  render();
+}
+
+// Ein Satz abhaken (v2): Übung gilt erst als erledigt, wenn jeder Satz hakt.
+function toggleSet(exKey, idx) {
+  if (!state.session?.routine || DEMO === false && !state.user) return;
+  const ex = (state.session.routine.exercises ?? []).find((x) => exKeyOf(x) === exKey);
+  const total = hasSetGrid(ex) ? setsOf(ex).length : 0;
+  const prev = state.setsDoneToday[exKey] ?? [];
+  const next = toggleSetIdx(prev, idx);
+  state.setsDoneToday = { ...state.setsDoneToday, [exKey]: next };
+  if (!prev.includes(idx)) navigator.vibrate?.(8);
+  const done = new Set(state.doneToday);
+  if (isExerciseDone(total, next)) done.add(exKey);
+  else done.delete(exKey);
+  state.doneToday = [...done];
+  if (!DEMO) fireAndForget(api.saveDay(state.user.uid, state.plan.id, state.session.routine, localDay(), state.doneToday, state.setsDoneToday));
   render();
 }
 
@@ -379,6 +436,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'open-sheet') { state.sheetOpen = true; render(); }
   else if (act === 'close-sheet') closeSheet();
   else if (act === 'toggle-ex') toggleExercise(String(btn.dataset.ex));
+  else if (act === 'toggle-set') toggleSet(String(btn.dataset.ex), Number(btn.dataset.idx));
   else if (act === 'confirm-version') confirmVersion();
   else if (act === 'send-note') sendNote();
   else if (act === 'retry') loadPlanAndCompletions();

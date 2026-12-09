@@ -1,25 +1,33 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Mein Training — Design-Tokens (das einzige File mit Rohwerten).
-   Eine Palette: dunkel, gepinnt (Begründung + Messwerte: design/README.md).
+   Farb-Thema »vital«: 1:1 aus plan-dev übernommen (src/styles/themes/vital.css,
+   VitalOS-Standard: tiefes Tinten-Blau, ruhige Flächen, ein Mint-Akzent) —
+   Vokabular und Werte sind plan-devs Sprache, damit die Klienten-App dieselbe
+   DNS trägt wie die Coach-Seite. Struktur-Tokens (Typo/Raum/Radien) bleiben
+   die eigenen. Belege/Messwerte: design/README.md.
    ───────────────────────────────────────────────────────────────────────── */
-:root {
+:root,
+[data-theme='vital'] {
   color-scheme: dark;
 
-  /* Farbe — Kontrast gemessen (WCAG), Belege in design/README.md */
-  --bg: #0c1211;          /* Grundfläche */
-  --surface: #141c19;     /* Karten */
-  --surface-2: #1b2620;   /* angehobene Flächen, Eingaben */
-  --ink: #e6f0ea;         /* Haupttext — 16.2:1 auf --bg */
-  --ink-2: #9fb6aa;       /* Sekundärtext — 8.8:1 auf --bg */
-  --line: #26332d;        /* Haarlinien, Kartenränder */
-  --accent: #35c2ac;      /* Akzent = alles Druckbare/Gewählte (Teal) */
-  --accent-ink: #06201b;  /* Text auf Akzent-Fläche — 7.7:1 */
-  --gold: #d9b678;        /* Status »erledigt« (Gold-Antik) — 9.0:1 auf --surface */
-  --danger: #e08b7c;     /* Fehler, entsättigt — 6.7:1 auf --surface */
+  /* Farbe — Thema »vital« (plan-dev) */
+  --bg: #0b0e14;           /* Grundfläche */
+  --bg2: #10141c;          /* angehobene Fläche, Satz-Zeilen */
+  --panel: #141924;        /* Panels */
+  --card: #161b26;         /* Karten, Übungskarten */
+  --card-hover: #1c2230;   /* Karten unter der Hand, Eingaben */
+  --line: #262d3b;         /* Haarlinien, Kartenränder */
+  --ink: #f1f4f9;          /* Haupttext */
+  --muted: #c3cad8;        /* Sekundärtext */
+  --dim: #8590a6;          /* Meta, Satz-Nummern */
+  --accent: #6ee7b7;       /* Akzent = alles Gewählte (Mint) */
+  --accent-glow: rgba(110, 231, 183, 0.16); /* Wash für gewählte Flächen */
+  --green: #4ade80;        /* Status »erledigt« */
+  --red: #f87171;          /* Fehler */
+  --orange: #fb923c;       /* Hinweise */
 
-  /* Washes: per color-mix aus dem Token selbst gemischt — Halt bleibt am Grundton */
-  --accent-wash: color-mix(in oklab, var(--accent) 14%, transparent);
-  --gold-wash: color-mix(in oklab, var(--gold) 16%, transparent);
+  /* Washes: per color-mix aus dem Token selbst gemischt */
+  --green-wash: color-mix(in oklab, var(--green) 16%, transparent);
 
   /* Typografie — System-Stack (offline-first, keine Webfonts) */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -40,7 +48,7 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* Radien — 8 px an Controls (Owner-Präferenz), 12 px Karten, Pill nur Tags */
+  /* Radien — 8 px an Controls, 12 px Karten, Pill nur Tags */
   --r-s: 8px;
   --r-m: 12px;
   --r-pill: 999px;
