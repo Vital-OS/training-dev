@@ -1,33 +1,38 @@
 /* ─────────────────────────────────────────────────────────────────────────
    Mein Training — Design-Tokens (das einzige File mit Rohwerten).
-   Farb-Thema »vital«: 1:1 aus plan-dev übernommen (src/styles/themes/vital.css,
-   VitalOS-Standard: tiefes Tinten-Blau, ruhige Flächen, ein Mint-Akzent) —
-   Vokabular und Werte sind plan-devs Sprache, damit die Klienten-App dieselbe
-   DNS trägt wie die Coach-Seite. Struktur-Tokens (Typo/Raum/Radien) bleiben
-   die eigenen. Belege/Messwerte: design/README.md.
+   Farb-Palette: Supabase-Look-Durchgriff aus plan-dev (src/styles/plan-look.css,
+   Owner-Weisung 2026-12-05) — Dark-Werte, gepinnt. Die Theme-Dateien der Linie
+   sind fitness-dev-Erbe und in plan-dev überstimmt; diese Werte sind die echte
+   plan-dev-Optik. Struktur-Tokens (Typo/Raum/Radien) bleiben die eigenen.
    ───────────────────────────────────────────────────────────────────────── */
-:root,
-[data-theme='vital'] {
+:root {
   color-scheme: dark;
 
-  /* Farbe — Thema »vital« (plan-dev) */
-  --bg: #0b0e14;           /* Grundfläche */
-  --bg2: #10141c;          /* angehobene Fläche, Satz-Zeilen */
-  --panel: #141924;        /* Panels */
-  --card: #161b26;         /* Karten, Übungskarten */
-  --card-hover: #1c2230;   /* Karten unter der Hand, Eingaben */
-  --line: #262d3b;         /* Haarlinien, Kartenränder */
-  --ink: #f1f4f9;          /* Haupttext */
-  --muted: #c3cad8;        /* Sekundärtext */
-  --dim: #8590a6;          /* Meta, Satz-Nummern */
-  --accent: #6ee7b7;       /* Akzent = alles Gewählte (Mint) */
-  --accent-glow: rgba(110, 231, 183, 0.16); /* Wash für gewählte Flächen */
-  --green: #4ade80;        /* Status »erledigt« */
-  --red: #f87171;          /* Fehler */
-  --orange: #fb923c;       /* Hinweise */
+  /* Farbe — Supabase-Palette (plan-dev plan-look.css, Dark) */
+  --bg: #171717;            /* Grundfläche */
+  --bg2: #1c1c1c;           /* angehobene Fläche, Satz-Zeilen */
+  --panel: #202020;         /* Panels */
+  --card: #202020;          /* Karten, Übungskarten */
+  --card-hover: #272727;    /* Karten unter der Hand */
+  --line: #343434;          /* Haarlinien, Kartenränder */
+  --ink: #ededed;           /* Haupttext */
+  --muted: #b4b4b4;         /* Sekundärtext */
+  --dim: #a3a3a3;           /* Meta, Satz-Nummern */
+  --accent: #3ecf8e;        /* Supabase-Grün — alles Gewählte */
+  --accent-ink: #102b1d;    /* Text auf Akzent-Fläche */
+  --accent-glow: #1d3227;   /* Gewählte Flächen (Wash) */
+  --accent-subtle: #1d3227;
+  --accent-subtle-hover: #23422f;
+  --accent-border: #2f5c43;
+  --green: var(--accent);   /* Status »erledigt« = Akzent, wie plan-dev */
+  --red: #ff938b;           /* Fehler */
+  --orange: #fb923c;        /* Hinweise */
+  --scrim: rgba(10, 10, 10, 0.7);
+  --glass: rgba(28, 28, 28, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.08);
 
-  /* Washes: per color-mix aus dem Token selbst gemischt */
-  --green-wash: color-mix(in oklab, var(--green) 16%, transparent);
+  /* Washes: an plan-dev angelehnt (Erledigt-Fläche = accent-subtle) */
+  --green-wash: var(--accent-subtle);
 
   /* Typografie — System-Stack (offline-first, keine Webfonts) */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

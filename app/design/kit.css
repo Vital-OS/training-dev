@@ -77,7 +77,7 @@ html, body {
   font-weight: 600;
   text-align: center;
 }
-.btn-primary { background: var(--accent); color: var(--bg); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { background: color-mix(in oklab, var(--accent) 88%, white); }
 .btn-secondary { border: 1px solid var(--line); color: var(--ink); background: var(--card); }
 .btn-secondary:hover { background: var(--card-hover); }
@@ -140,7 +140,7 @@ html, body {
 .exrow[aria-pressed="true"] .check {
   background: var(--green);
   border-color: var(--green);
-  color: var(--bg);
+  color: var(--accent-ink);
 }
 
 /* ── Tags/Chips — Pills nur als Label, nie als Druck-Kontrolle ── */
@@ -322,7 +322,7 @@ details.day ol li .ex-meta { color: var(--muted); font-size: var(--fs-300); marg
 .exrow--grid .ex-head { display: flex; align-items: flex-start; gap: var(--sp-3); }
 .exrow--grid.is-done { border-color: var(--green); background: color-mix(in oklab, var(--green) 8%, var(--card)); }
 .exrow--grid.is-done .ex-meta { color: var(--green); }
-.exrow--grid.is-done .check { background: var(--green); border-color: var(--green); color: var(--bg); }
+.exrow--grid.is-done .check { background: var(--green); border-color: var(--green); color: var(--accent-ink); }
 .setgrid { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); padding-left: calc(var(--ctl) + var(--sp-3)); }
 .setrow {
   display: flex; align-items: center; gap: var(--sp-3);

@@ -1,0 +1,53 @@
+[debug] [2026-12-09T18:08:11.186Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T18:08:11.189Z] Command:       /usr/bin/node /usr/bin/firebase hosting:channel:deploy review --only training --expires 30d
+[debug] [2026-12-09T18:08:11.189Z] CLI Version:   15.34.0
+[debug] [2026-12-09T18:08:11.189Z] Platform:      linux
+[debug] [2026-12-09T18:08:11.189Z] Node Version:  v26.13.1
+[debug] [2026-12-09T18:08:11.190Z] Detected Agent: unknown
+[debug] [2026-12-09T18:08:11.190Z] Time:          Wed Dec 09 2026 19:08:11 GMT+0100 (Mitteleuropäische Normalzeit)
+[debug] [2026-12-09T18:08:11.190Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T18:08:12.576Z] Field "/hosting" in "firebase.json" is possibly invalid: must be object
+[debug] [2026-12-09T18:08:12.577Z] Object "/hosting/0/headers/0" in "firebase.json" is missing required property: {"missingProperty":"glob"}
+[debug] [2026-12-09T18:08:12.577Z] Object "/hosting/0/headers/0" in "firebase.json" has unknown property: {"additionalProperty":"_note"}
+[debug] [2026-12-09T18:08:12.577Z] Object "/hosting/0/headers/0" in "firebase.json" is missing required property: {"missingProperty":"regex"}
+[debug] [2026-12-09T18:08:12.577Z] Field "/hosting/0/headers/0" in "firebase.json" is possibly invalid: must match a schema in anyOf
+[debug] [2026-12-09T18:08:12.577Z] Object "/hosting/0" in "firebase.json" is missing required property: {"missingProperty":"site"}
+[debug] [2026-12-09T18:08:12.577Z] Field "/hosting/0" in "firebase.json" is possibly invalid: must match a schema in anyOf
+[debug] [2026-12-09T18:08:12.578Z] Field "/hosting" in "firebase.json" is possibly invalid: must match a schema in anyOf
+[debug] [2026-12-09T18:08:12.583Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T18:08:12.584Z] > authorizing via signed-in user (nimmsel23@gmail.com)
+[debug] [2026-12-09T18:08:12.584Z] [iam] checking project fitness-aos for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T18:08:12.661Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:12.661Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:12.665Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/fitness-aos:testIamPermissions [none]
+[debug] [2026-12-09T18:08:12.665Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/fitness-aos:testIamPermissions  x-goog-user-project=fitness-aos
+[debug] [2026-12-09T18:08:12.665Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/fitness-aos:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T18:08:13.784Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/fitness-aos:testIamPermissions 200
+[debug] [2026-12-09T18:08:13.785Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/fitness-aos:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T18:08:13.785Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:13.786Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:13.786Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/fitness-aos [none]
+[debug] [2026-12-09T18:08:15.015Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/fitness-aos 200
+[debug] [2026-12-09T18:08:15.016Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/fitness-aos {"projectId":"fitness-aos","projectNumber":"842575255284","displayName":"Fitness AOS","name":"projects/fitness-aos","resources":{"hostingSite":"fitness-aos"},"state":"ACTIVE","labels":{"firebase":"enabled","firebaseworkflows/environment":"unspecified","firebase/storage-default-bucket":"created"},"etag":"1_44cccdf3-712f-4115-9cb2-b6323c82b88d"}
+[debug] [2026-12-09T18:08:15.016Z] Expires TTL: 2592000000
+[debug] [2026-12-09T18:08:15.019Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:15.019Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:15.019Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels/review [none]
+[debug] [2026-12-09T18:08:15.838Z] <<< [apiv2][status] GET https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels/review 404
+[debug] [2026-12-09T18:08:15.839Z] <<< [apiv2][body] GET https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels/review {"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND"}}
+[debug] [2026-12-09T18:08:15.841Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:15.841Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:15.841Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels?channelId=review [none]
+[debug] [2026-12-09T18:08:15.841Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels?channelId=review {"ttl":"2592000s"}
+[debug] [2026-12-09T18:08:16.577Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels?channelId=review 200
+[debug] [2026-12-09T18:08:16.577Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training/channels?channelId=review {"name":"projects/fitness-aos/sites/vos-training/channels/review","url":"https://vos-training--review-5nya1cxg.web.app","createTime":"2026-12-09T18:08:16.329194724Z","updateTime":"2026-12-09T18:08:16.329194724Z","retainedReleaseCount":10,"expireTime":"2027-01-08T18:08:16.329194724Z"}
+[debug] [2026-12-09T18:08:16.577Z] [hosting] created new channnel for site vos-training {"name":"projects/fitness-aos/sites/vos-training/channels/review","url":"https://vos-training--review-5nya1cxg.web.app","createTime":"2026-12-09T18:08:16.329194724Z","updateTime":"2026-12-09T18:08:16.329194724Z","retainedReleaseCount":10,"expireTime":"2027-01-08T18:08:16.329194724Z"}
+[info] ✔  hosting:channel: Channel review has been created on site vos-training. 
+[info] 
+[info] === Deploying to 'fitness-aos'...
+[info] 
+[info] i  deploying hosting 
+[debug] [2026-12-09T18:08:16.581Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:16.581Z] Checked if tokens are valid: true, expires at: 1796841931263
+[debug] [2026-12-09T18:08:16.581Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/fitness-aos/sites/vos-training [none]

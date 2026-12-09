@@ -5,10 +5,14 @@
   "scripts": {
     "build": "node scripts/build-miniapp.mjs training",
     "deploy": "node scripts/build-miniapp.mjs training --deploy",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "dev": "vite app --host --port 8920 --strictPort"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
     "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
   }
 }
