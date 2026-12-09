@@ -122,23 +122,15 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 manifest.version = stamp
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 
-// 6) Versionen-Lane: /v1/ = diese App als eigenständig installierbare Sicherung
-// (eigenes Manifest mit relativer Start-URL, eigener SW-Cache). Root bleibt die
-// aktuelle Version; /v1/ ist die archivierte, unabhängig erreichbare Referenz.
+// 6) Versionen-Lane: /v1/ = eingefrorener Erst-Release. Der Repo-Ordner v1/ hält
+// den exakten Stand des v1-Deploys (eigenes Manifest mit relativer Start-URL,
+// eigener SW-Cache vt-v1-*). Er wird nie neu gebaut — Lesezeichen und
+// installierte v1-PWAs bleiben stabil, egal was die aktuelle App später macht.
 const v1 = resolve(out, 'v1')
-mkdirSync(v1)
-for (const entry of readdirSync(out)) {
-  if (entry === 'v1') continue
-  cpSync(resolve(out, entry), resolve(v1, entry), { recursive: true })
+cpSync(resolve(root, 'v1'), v1, { recursive: true })
+if (!existsSync(resolve(v1, 'index.html')) || !existsSync(resolve(v1, 'sw.js'))) {
+  console.error('❌ build-static-app: Repo-Ordner v1/ unvollständig (index.html/sw.js fehlen) — der v1-Freeze darf nicht fehlen.')
+  process.exit(1)
 }
-const v1Manifest = JSON.parse(readFileSync(resolve(v1, 'manifest.webmanifest'), 'utf8'))
-v1Manifest.start_url = './'
-v1Manifest.scope = './'
-v1Manifest.id = './'
-writeFileSync(resolve(v1, 'manifest.webmanifest'), `${JSON.stringify(v1Manifest, null, 2)}\n`)
-const v1SwPath = resolve(v1, 'sw.js')
-let v1Sw = readFileSync(v1SwPath, 'utf8')
-v1Sw = v1Sw.split('`vt-${VERSION}`').join('`vt-v1-${VERSION}`')
-writeFileSync(v1SwPath, v1Sw)
 
-console.log(`\n✅ ${id} -> dist-${id} (statisch, ${appJs}, Build ${stamp}, /v1/ gesichert)`)
+console.log(`\n✅ ${id} -> dist-${id} (statisch, ${appJs}, Build ${stamp}, /v1/ eingefroren)`)

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build-miniapp.mjs training",
     "deploy": "node scripts/build-miniapp.mjs training --deploy",
-    "test": "node --test tests/",
+    "test": "node --test app/tests/",
     "dev": "vite app --host --port 8920 --strictPort"
   },
   "dependencies": {
