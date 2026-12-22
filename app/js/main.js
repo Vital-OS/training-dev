@@ -70,6 +70,7 @@ const screenEmpty = () => `
       <p>${state.error
         ? 'Prüf deine Verbindung und versuch es noch einmal.'
         : 'Dein Coach stellt ihn bereit.'}</p>
+      ${DEMO ? '' : '<a class="sup-btn sup-btn-secondary" href="./session.html">Freies Training erfassen</a>'}
       ${state.error ? `<div class="sup-cta"><button class="sup-btn sup-btn-secondary sup-btn-full" data-act="retry">Erneut versuchen</button></div>` : ''}
     </div>
   </main>`;
@@ -82,6 +83,7 @@ const tabBar = () => `
     <button class="tab" data-act="tab" data-tab="plan" aria-current="${state.tab === 'plan' ? 'page' : 'false'}">
       ${ICONS.plan}<span>Plan</span>
     </button>
+    ${DEMO ? '' : '<a class="tab" href="./session.html"><span>Logbuch</span></a>'}
   </nav>`;
 
 const versionChip = () => {

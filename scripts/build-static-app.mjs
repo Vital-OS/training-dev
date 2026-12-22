@@ -111,7 +111,12 @@ patch('index.html', [
   ['./design/tokens.css', tokensCss],
   ['./design/kit.css', kitCss],
 ])
+// Build the logger after the onboarding assets, before stamping the shared worker.
+const { build } = await import('vite')
+await build()
+const sessionFiles = ['session.html', ...readdirSync(resolve(out, 'assets')).map(name => 'assets/' + name)]
 patch('sw.js', [
+  ['/* SESSION_FILES */ []', JSON.stringify(sessionFiles.map(file => './' + file))],
   ['__BUILD_ID__', stamp],
   ["'./app.js'", `'./${appJs}'`],
   ["'./design/tokens.css'", `'${tokensCss.replace('./', '')}'`],

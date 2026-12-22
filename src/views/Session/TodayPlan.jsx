@@ -12,15 +12,14 @@ import { pickActiveMacrocycle } from '../Plan/lib/activeMacrocycle.js'
 import { microcycleForWeek, microcycleSummary, planWeek, applyMicrocycleToRoutine } from '../Plan/lib/microcycles.js'
 import { routineToSessionDraft, prescriptionText, lastPerformanceMap, withLastPerformance } from '../Plan/lib/sessionDraft.js'
 import TemplateLauncher from './TemplateLauncher.jsx'
-import { getSessionHistory, watchAuth, listMacrocycles, getMacrocycle, completeRoutine, getLastPerformance } from '@db'
+import { getSessionHistory, listMacrocycles, getMacrocycle, completeRoutine, getLastPerformance } from '@db'
 
 export function useTodayPlan() {
   const userContext = useUser()
-  const [authUser, setAuthUser] = useState(null)
-  const user = userContext?.user ?? authUser
+  const user = userContext.user
   const [state, setState] = useState({ loading: true, cycle: null, nextRoutine: null, lastPerformance: null })
 
-  useEffect(() => watchAuth?.((nextUser) => setAuthUser(nextUser)), [])
+
 
   async function reload() {
     if (!user?.uid) { setState({ loading: false, cycle: null, nextRoutine: null, lastPerformance: null }); return }

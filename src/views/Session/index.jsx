@@ -9,20 +9,18 @@ import { useState } from 'react';
 import { localToday } from '@utils';
 import { useSession } from './useSession';
 import SessionEditor from './SessionEditor';
-import PlanView from '../Plan/index.jsx';
+
 import Logbuch from '../Logbuch/index.jsx';
 import TodayPlan, { useTodayPlan } from './TodayPlan.jsx';
 import { isSessionGateActive } from '../../lib/sessionGate.js';
 import { useSessionGateLifecycle } from './useSessionGateLifecycle.js';
 import { useSettings } from '../../contexts/SettingsContext';
-import { IS_SOLO } from '../../constants/NavigationItems.js';
 import { resolveInShell } from './externalSessionApps.js';
 import { SessionShellProvider } from './sessionShell.jsx';
 
 function SessionView({
   initialDate, initialDraft, onInspectExercise, onOpenSession,
   recentDays = 7, coverageThreshold = 1.0, subTab, onDateChange, onSubNav,
-  planView, planId, onPlanRouteChange,
   gateAutoOpenFlag, onGateAutoOpenConsumed,
   skillsDesign = 'classic',
 }) {
@@ -68,10 +66,6 @@ function SessionView({
     && nextRoutine
     && !initialDraft
   );
-
-  if (subTab === 'plan' && !IS_SOLO) {
-    return <PlanView routeView={planView} routeId={planId} onRouteChange={onPlanRouteChange} />;
-  }
 
   if (subTab === 'logbuch' || subTab === 'history') {
     return (

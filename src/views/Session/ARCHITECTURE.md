@@ -1,3 +1,11 @@
+## Eigenständiger Einstieg in training-dev
+
+`session.html` lädt `src/session.jsx`. Der Host setzt den Nutzerkontext erst nach
+`watchAuth`, trennt die Editor-Instanzen je UID und öffnet das Logbuch per
+`#session/logbuch`. Übungsdetails sind lesbar. Die Planansicht liegt unter
+`/`. 6Pack und Skills öffnen ihre eigenen Sites. Der folgende Text beschreibt
+die Herkunft aus Fitness und teilweise noch die dortige Shell.
+
 # View Architecture: Session
 
 Workout-Journal für Kraft- und Ausdauertraining. Zwei Session-Modi, Multi-Session pro Tag, Autosave, lokale Intelligenz (prevMap, Coverage-Gaps, Plan-Hint).

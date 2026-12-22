@@ -186,6 +186,8 @@ html, body {
 .sup-error-line { font-size: var(--fs-300); color: var(--red); margin: var(--sp-2) 0 0; }
 
 /* ── Bottom-Tabs — 2 Einträge, große Ziele ── */
+.tabs:has(a.tab) { grid-template-columns: repeat(3, 1fr); }
+.tabs a { text-decoration: none; }
 .tabs {
   position: fixed;
   left: 0; right: 0; bottom: 0;

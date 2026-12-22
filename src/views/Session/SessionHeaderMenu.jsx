@@ -14,7 +14,7 @@ import { IS_SOLO } from '../../constants/NavigationItems.js';
 // Solo-Build (vos-training.web.app) hat weder Bottom-Nav noch Sidebar —
 // Plan und History sind dort nur über dieses Menü erreichbar.
 const SOLO_LINKS = [
-  { id: 'plan', label: 'Plan ↗', href: 'https://vos-plan.web.app/' },
+  { id: 'plan', label: 'Mein Training' },
   { id: 'logbuch', label: 'Logbuch' },
   { id: 'atlas', label: 'Atlas ↗', href: 'https://vos-atlas.web.app/' },
 ];
