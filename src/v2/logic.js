@@ -193,7 +193,7 @@ const exId = (e) => String(e?.exercise_id ?? e?.id ?? e?.name ?? '');
 // Egal woher die Übungen stammen (Plan, frei): dieselben Übungen im selben Standardformat,
 // in dieselbe Tages-Session (kanonisches Dokument `date`, wie der Session-Tab sie liest).
 // Vorhandenes bleibt: gleiche Übung wird ersetzt, neue angehängt, fremde Felder bleiben.
-export function mergeIntoSession(existing = {}, drafts = [], { label = '', startedAt = null, now = Date.now() } = {}) {
+export function mergeIntoSession(existing = {}, drafts = [], { label = '', startedAt = null, effort = null, now = Date.now() } = {}) {
   const incoming = toSessionExercises(drafts);
   const base = Array.isArray(existing.exercises) ? existing.exercises : [];
   const byId = new Map(incoming.map((e) => [exId(e), e]));
@@ -206,6 +206,8 @@ export function mergeIntoSession(existing = {}, drafts = [], { label = '', start
     effort: null, mood: '', location: '', notes: '', trainingsart: '', sessionMode: 'strength', slots: [],
     ...existing,
     block: blank(existing.block) ? label : existing.block,
+    // Angabe von jetzt gewinnt; ohne Angabe bleibt, was schon in der Session steht.
+    ...(Number.isInteger(effort) && effort >= 1 && effort <= 10 ? { effort } : {}),
     exercises: merged,
     ...(blank(existing.duration) && minutes ? { duration: minutes } : {}),
   };
@@ -285,4 +287,13 @@ export function dayLabel(iso, todayIso) {
   if (iso === shiftDay(todayIso, -1)) return 'Gestern';
   const d = new Date(`${iso}T12:00:00`);
   return `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+}
+
+// Anstrengung 1–10 (wie der Regler im Session-Tab). Kurzer Hinweistext zur Einordnung.
+export function effortLabel(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 10) return '';
+  if (n <= 3) return 'leicht';
+  if (n <= 6) return 'mittel';
+  if (n <= 8) return 'hart';
+  return 'am Limit';
 }

@@ -8,7 +8,7 @@ import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
 import {
   makeFreeExercise, addPlanExercises, orderRoutines, fillBlanks, exercisesFromSession,
-  doneSetCount, volumeOf, isExerciseDone, progressOf, shiftDay, dayLabel,
+  doneSetCount, volumeOf, isExerciseDone, progressOf, shiftDay, dayLabel, effortLabel,
 } from './logic.js';
 
 // Der Session-Tab v2: ein Bildschirm, die Übungen des Tages. Woher sie kommen (Coach-Plan
@@ -24,6 +24,7 @@ export default function Session({ user }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [effort, setEffort] = useState(null); // 1–10, optional
   const startedAt = useRef(Date.now());
   // Pausen-Timer: startet nach jedem abgehakten Satz (Uhr-Mechanik aus dem 6pack-Runner, siehe clock.js).
   const [rest, setRest] = useState(null);
@@ -44,21 +45,22 @@ export default function Session({ user }) {
       startedAt.current = Date.now();
       const draft = readDraft(draftKey);
       let exs = draft?.exercises ?? [];
+      let eff = draft?.effort ?? null;
       if (draft?.startedAt) startedAt.current = draft.startedAt;
-      if (!exs.length) { try { exs = exercisesFromSession((await loadDaySession(user.uid, date)) ?? {}); } catch { /* offline: leer starten */ } }
+      if (!exs.length) { try { const day = (await loadDaySession(user.uid, date)) ?? {}; exs = exercisesFromSession(day); eff = Number.isInteger(day.effort) ? day.effort : eff; } catch { /* offline: leer starten */ } }
       if (!alive) return;
-      setExercises(exs); setReady(true);
+      setExercises(exs); setEffort(eff); setReady(true);
       loadPlan(user.uid).then((p) => { if (alive) setPlan(p); }).catch(() => {});
       await loadLasts(exs, () => alive);
     })();
     return () => { alive = false; };
   }, [user.uid, date]);
-  useEffect(() => { if (ready) writeDraft(draftKey, { exercises, startedAt: startedAt.current }); }, [exercises, ready]);
+  useEffect(() => { if (ready) writeDraft(draftKey, { exercises, effort, startedAt: startedAt.current }); }, [exercises, effort, ready]);
 
   // Tag wechseln: Entwurf des alten Tages liegt schon lokal; neuer Tag lädt Entwurf oder Gespeichertes.
   function goTo(next) {
     if (!next || next > today || next === date) return;
-    stopRest(); setReady(false); setExercises([]); setLasts({}); setMsg(null); setSheet(null);
+    stopRest(); setReady(false); setExercises([]); setEffort(null); setLasts({}); setMsg(null); setSheet(null);
     setDate(next);
   }
 
@@ -95,7 +97,7 @@ export default function Session({ user }) {
     setBusy(true); setMsg(null);
     const label = exercises.find((e) => e.routineLabel)?.routineLabel ?? 'Training';
     try {
-      await saveIntoDaySession(date, exercises, { label, startedAt: date === today ? startedAt.current : null });
+      await saveIntoDaySession(date, exercises, { label, effort, startedAt: date === today ? startedAt.current : null });
     } catch {
       setMsg('Speichern hat nicht geklappt. Dein Entwurf bleibt auf dem Gerät — versuch es gleich noch einmal.');
       setBusy(false); return;
@@ -163,6 +165,16 @@ export default function Session({ user }) {
           <button type="button" className="sup-btn sup-btn-secondary" onClick={() => setSheet('search')}>+ Übung</button>
           {routines.length ? <button type="button" className="sup-btn sup-btn-secondary" onClick={() => setSheet('plan')}>Plan übernehmen</button> : null}
         </div>
+      ) : null}
+      {exercises.length ? (
+        <section className="v2-effort" aria-label="Anstrengung">
+          <div className="v2-effort-head"><span>Anstrengung (RPE)</span><span className="v2-effort-val">{effort ? `${effort} · ${effortLabel(effort)}` : 'optional'}</span></div>
+          <div className="v2-effort-grid">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+              <button key={n} type="button" className="v2-effort-btn" aria-pressed={effort === n} onClick={() => setEffort(effort === n ? null : n)}>{n}</button>
+            ))}
+          </div>
+        </section>
       ) : null}
       {msg ? <p className={msg.startsWith('Gespeichert') ? 'v2-ok' : 'sup-error-line'} role="status">{msg}</p> : null}
       {exercises.length ? (

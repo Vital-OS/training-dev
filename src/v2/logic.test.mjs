@@ -5,7 +5,7 @@ import {
   lastLabel, progressionHint, applyHint, isExerciseDone, progressOf,
   toSessionExercises, mergeIntoSession, volumeOf,
   fillBlanks, toggleAll, parseSeconds, exercisesFromSession, addPlanExercises, orderRoutines,
-  shiftDay, dayLabel,
+  shiftDay, dayLabel, effortLabel,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -250,4 +250,24 @@ test('dayLabel: Heute, Gestern, sonst Wochentag und Datum', () => {
   assert.equal(dayLabel('2026-12-26', '2026-12-27'), 'Gestern');
   assert.equal(dayLabel('2026-12-24', '2026-12-27'), 'Do, 24. Dez');
   assert.equal(dayLabel('2026-03-02', '2026-12-27'), 'Mo, 2. März');
+});
+
+test('Anstrengung: neue Angabe gewinnt, ohne Angabe bleibt Vorhandenes, ungültig wird ignoriert', () => {
+  const drafts = [];
+  assert.equal(mergeIntoSession({ effort: 6 }, drafts, { effort: 8 }).effort, 8);
+  assert.equal(mergeIntoSession({ effort: 6 }, drafts, {}).effort, 6);
+  assert.equal(mergeIntoSession({ effort: 6 }, drafts, { effort: null }).effort, 6);
+  assert.equal(mergeIntoSession({}, drafts, { effort: 7 }).effort, 7);
+  assert.equal(mergeIntoSession({}, drafts, {}).effort, null);
+  assert.equal(mergeIntoSession({ effort: 6 }, drafts, { effort: 11 }).effort, 6);
+  assert.equal(mergeIntoSession({ effort: 6 }, drafts, { effort: 0 }).effort, 6);
+});
+
+test('effortLabel', () => {
+  assert.equal(effortLabel(2), 'leicht');
+  assert.equal(effortLabel(5), 'mittel');
+  assert.equal(effortLabel(8), 'hart');
+  assert.equal(effortLabel(10), 'am Limit');
+  assert.equal(effortLabel(null), '');
+  assert.equal(effortLabel(11), '');
 });
