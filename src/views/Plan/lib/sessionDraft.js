@@ -33,9 +33,10 @@ export function routineToSessionDraft(routine, { microcycle = null, planName = '
       primaryMuscles: ex.primaryMuscles || [],
       secondaryMuscles: ex.secondaryMuscles || [],
       stabilizers: ex.stabilizers || [],
-      setsArray: Array.from({ length: count }, () => ({ reps: '', weight: '' })),
-      // Zeit-Übungen (Halten, Zirkel): Das Wdh.-Feld nimmt die Sekunden auf, die Satzfelder kennen keine eigene Dauer.
-      note: [target && `Ziel: ${target}`, ex.trackingType === 'duration' && 'Wdh.-Feld = Sekunden', ex.notes].filter(Boolean).join('\n'),
+      // Zeit-Übungen (Halten, Zirkel): eigenes Sekunden-Feld je Satz (trackingType 'duration').
+      ...(ex.trackingType === 'duration' ? { trackingType: 'duration' } : {}),
+      setsArray: Array.from({ length: count }, () => (ex.trackingType === 'duration' ? { reps: '', weight: '', duration: '' } : { reps: '', weight: '' })),
+      note: [target && `Ziel: ${target}`, ex.notes].filter(Boolean).join('\n'),
       source: 'plan',
       slotId: null,
     };
@@ -54,7 +55,7 @@ export function mergeDraftIntoExercises(existing = [], draft = null) {
     if (i === -1) { out.push({ ...ex, setsArray: ex.setsArray.map((x) => ({ ...x })) }); continue; }
     const cur = out[i];
     const note = [cur.note, ex.note && !String(cur.note || '').includes(ex.note) ? ex.note : ''].filter(Boolean).join('\n');
-    out[i] = { ...cur, setsArray: [...(cur.setsArray || []), ...ex.setsArray.map((x) => ({ ...x }))], note };
+    out[i] = { ...cur, ...(ex.trackingType ? { trackingType: cur.trackingType || ex.trackingType } : {}), setsArray: [...(cur.setsArray || []), ...ex.setsArray.map((x) => ({ ...x }))], note };
   }
   return out;
 }

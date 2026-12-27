@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { createStopwatch, formatElapsed, primeAudio } from './clock.js';
-import { useNow } from './useNow.js';
+import { createStopwatch, formatElapsed, primeAudio } from '../lib/clock.js';
+import { useNow } from '../lib/useNow.js';
 import { toggleAll, addSet, removeLastSet, toggleSet, updateSet, adoptLast, applyHint, isExerciseDone, lastLabel, progressionHint } from './logic.js';
 
 // Eine Übung: Vorwert-Zeile, Satz-Zeilen (Wdh. | kg | ✓), Steigerungs-Chip.

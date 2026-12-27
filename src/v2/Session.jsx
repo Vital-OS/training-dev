@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
-import { createRestTimer, formatClock, formatElapsed, primeAudio, signal } from './clock.js';
-import { useNow } from './useNow.js';
+import { createRestTimer, formatClock, formatElapsed, primeAudio, signal } from '../lib/clock.js';
+import { useNow } from '../lib/useNow.js';
 import { DEMO, loadPlan, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
