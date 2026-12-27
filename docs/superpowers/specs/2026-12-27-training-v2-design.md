@@ -8,7 +8,7 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 `session.html`, Freeze unter `/v1/`) bleibt unverändert und ist "v1".
 
 ## Ziele
-- Heute: Coach-Einheit mit editierbarem Satz-Grid, Vorwerte vorbelegt, ein Tipp pro Satz.
+- Heute: der Plantag des Coaches mit editierbarem Satz-Grid, Vorwerte vorbelegt, ein Tipp pro Satz.
 - Kurzweg "Nur als erledigt markieren" (kein Satz-Tracking nötig).
 - Frei loggen: Übung suchen, Sätze erfassen, speichern.
 - Smart: "Letztes Mal" je Übung, "Wie letztes Mal übernehmen", Steigerungsvorschlag.
@@ -34,11 +34,11 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 ## Entscheidungen (Claude, nicht vom Owner)
 - Eigene Suche auf `searchExercises` statt `ExerciseSearchOverlay` (Tailwind-Theme-Variablen
   würden `tokens.css` überschreiben).
-- Egal woher die Einheit stammt (Plan oder frei): dieselben Übungen im Standardformat des
+- Egal woher die Übungen stammen (Plan oder frei): dieselben Übungen im Standardformat des
   Session-Tabs, zusammengeführt in die kanonische Tages-Session (`sessions/{date}`).
   Gleiche Übung wird ersetzt, neue angehängt, Fremdfelder bleiben. Keine eigenen Session-IDs.
-- Plan-Einheit schreibt zusätzlich den Abschluss (`completions`, Coach-Signal) — nur mit dem,
-  was wirklich gemacht wurde. Kein Pauschal-Abhaken der Einheit: nicht gemachte Übungen bleiben
+- Ein Plantag schreibt zusätzlich den Abschluss (`completions`, Coach-Signal) — nur mit dem,
+  was wirklich gemacht wurde. Kein Pauschal-Abhaken des Plantags: nicht gemachte Übungen bleiben
   offen und tauchen weder im Abschluss noch im Logbuch auf. "Übung erledigt" pro Übung ersetzt
   den Pauschal-Kurzweg.
 - Steigerung: alle Sätze am oberen Rep-Ziel → +2,5 kg; sonst Wiederholung +1.

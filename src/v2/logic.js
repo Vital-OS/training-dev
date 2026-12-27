@@ -33,7 +33,7 @@ function planSet(t = {}, last = null) {
   };
 }
 
-// Übung aus dem Plan → Draft mit Sätzen. lastSets = Sätze der letzten Einheit.
+// Übung aus dem Plan → Draft mit Sätzen. lastSets = Sätze vom letzten Mal.
 export function makeExercise(planEx = {}, lastSets = []) {
   const tpl = Array.isArray(planEx.templateSets) && planEx.templateSets.length
     ? planEx.templateSets
@@ -81,7 +81,7 @@ export const toggleAll = (ex) => {
   return { ...ex, sets: ex.sets.map((s) => ({ ...s, done: !all })) };
 };
 
-// "Wie letztes Mal": Werte der letzten Einheit übernehmen (Anzahl bleibt, fehlende = letzter Wert).
+// "Wie letztes Mal": Werte vom letzten Mal übernehmen (Anzahl bleibt, fehlende = letzter Wert).
 export function adoptLast(ex, lastSets = []) {
   if (!lastSets.length) return ex;
   return {
@@ -105,7 +105,7 @@ export const lastLabel = (lastSets = []) => {
   return sets.map((s) => `${fmt(num(s.reps) ?? '?')}${num(s.weight) === null ? '' : `×${fmt(num(s.weight))}`}`).join(' · ');
 };
 
-// Steigerungsvorschlag aus der letzten Einheit. null = keiner (ehrlich: nichts raten).
+// Steigerungsvorschlag aus dem letzten Mal. null = keiner (ehrlich: nichts raten).
 export function progressionHint(lastSets = [], targetReps = null) {
   const sets = lastSets.filter((s) => num(s.reps) !== null);
   if (!sets.length) return null;
@@ -166,7 +166,7 @@ export function toSessionExercises(exs) {
 
 const exId = (e) => String(e?.exercise_id ?? e?.id ?? e?.name ?? '');
 
-// Egal woher die Einheit stammt (Plan, frei): dieselben Übungen im selben Standardformat,
+// Egal woher die Übungen stammen (Plan, frei): dieselben Übungen im selben Standardformat,
 // in dieselbe Tages-Session (kanonisches Dokument `date`, wie der Session-Tab sie liest).
 // Vorhandenes bleibt: gleiche Übung wird ersetzt, neue angehängt, fremde Felder bleiben.
 export function mergeIntoSession(existing = {}, drafts = [], { label = '', startedAt = null, now = Date.now() } = {}) {

@@ -30,12 +30,12 @@ export default function Heute({ user, goFrei }) {
 
   const [early, setEarly] = useState(false);
   const base = useMemo(() => (data.plan ? todaySession(data.plan, data.completions) : { state: 'none' }), [data]);
-  // Ruhetag: die nächste Einheit darf der Klient vorziehen.
+  // Ruhetag: den nächsten Plantag darf der Klient vorziehen.
   const session = base.state === 'rest' && early ? { state: 'open', routine: base.routine } : base;
   const routine = session.state === 'open' || session.state === 'done' ? session.routine : null;
   const draftKey = routine ? [user.uid, data.plan.id, routine.id, today] : null;
 
-  // Einheit aufbauen: Plan → Satz-Draft; lokaler Entwurf oder gespeicherte setLogs gewinnen.
+  // Plantag aufbauen: Plan → Satz-Draft; lokaler Entwurf oder gespeicherte setLogs gewinnen.
   useEffect(() => {
     if (!routine) { setExercises([]); return; }
     let exs = (routine.exercises ?? []).map((p) => makeExercise(p, []));
@@ -48,7 +48,7 @@ export default function Heute({ user, goFrei }) {
       exs = applySetLogs(exs, doc?.setLogs);
     }
     setExercises(exs);
-    // Vorwerte der letzten Einheit leise nachladen — nur leere Felder werden gefüllt.
+    // Vorwerte vom letzten Mal leise nachladen — nur leere Felder werden gefüllt.
     let alive = true;
     (async () => {
       const found = {};
@@ -84,7 +84,7 @@ export default function Heute({ user, goFrei }) {
       clearDraft(draftKey);
       const { completions } = await loadToday(user.uid);
       setData((d) => ({ ...d, completions }));
-      if (!sessionOk) setMsg('Abschluss gespeichert. Das Logbuch hat die Sätze nicht übernommen — dein Coach sieht die Einheit trotzdem.');
+      if (!sessionOk) setMsg('Abschluss gespeichert. Das Logbuch hat die Sätze nicht übernommen — dein Coach sieht deinen Abschluss trotzdem.');
     } catch { setMsg('Speichern hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.'); }
     setBusy(false);
   }
@@ -101,9 +101,9 @@ export default function Heute({ user, goFrei }) {
   );
   if (session.state === 'rest') return (
     <main className="sup-screen"><div className="sup-hero sup-hero--mid"><h2>Heute Pause.</h2>
-      <p>Nächste Einheit: {session.routine.label}</p>
+      <p>Nächster Plantag: {session.routine.label}</p>
       <div className="sup-cta v2-stack">
-        <button className="sup-btn sup-btn-primary sup-btn-full" onClick={() => setEarly(true)}>Nächste Einheit jetzt machen</button>
+        <button className="sup-btn sup-btn-primary sup-btn-full" onClick={() => setEarly(true)}>Nächsten Plantag jetzt machen</button>
         <button className="sup-btn sup-btn-secondary sup-btn-full" onClick={goFrei}>Etwas anderes loggen</button>
       </div></div></main>
   );
@@ -112,7 +112,7 @@ export default function Heute({ user, goFrei }) {
   return (
     <main className="sup-screen v2-screen" id="main" tabIndex={-1}>
       <div className="sup-head sup-head--mb">
-        <div><div className="sup-kicker">{done ? 'Heute erledigt' : `Heute · ${headDate()}`}</div><h1 className="sup-title">{routine.label ?? 'Einheit'}</h1></div>
+        <div><div className="sup-kicker">{done ? 'Heute erledigt' : `Heute · ${headDate()}`}</div><h1 className="sup-title">{routine.label ?? 'Training'}</h1></div>
       </div>
       <div className="sup-row sup-row--tags">
         <span className="sup-tag">{data.plan.name ?? 'Plan'}</span>
@@ -122,7 +122,7 @@ export default function Heute({ user, goFrei }) {
       {done ? (
         <div className="sup-note-card sup-note-card--done sup-head--mb">
           <span className="sup-tag sup-tag-done">{prog.done === prog.total ? 'Erledigt — gut gemacht.' : `${prog.done} von ${prog.total} Übungen gemacht`}</span>
-          <p className="v2-done-line">{sets ? `${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : 'Einheit abgehakt'}{volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}</p>
+          <p className="v2-done-line">{sets ? `${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : 'Abgehakt'}{volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}</p>
           <button className="sup-btn sup-btn-secondary sup-btn-full" onClick={goFrei}>Noch etwas loggen</button>
         </div>
       ) : (
@@ -146,7 +146,7 @@ export default function Heute({ user, goFrei }) {
       {msg ? <p className="sup-error-line" role="alert">{msg}</p> : null}
       {!done && (
         <div className="v2-actions">
-          <button className="sup-btn sup-btn-primary sup-btn-full" disabled={busy || sets === 0} onClick={finish}>{busy ? 'Speichert …' : `Einheit speichern${sets ? ` · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : ''}`}</button>
+          <button className="sup-btn sup-btn-primary sup-btn-full" disabled={busy || sets === 0} onClick={finish}>{busy ? 'Speichert …' : `Speichern${sets ? ` · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : ''}`}</button>
           <p className="v2-hint">Gespeichert wird nur, was du abgehakt hast. Nicht gemachte Übungen bleiben offen.</p>
         </div>
       )}

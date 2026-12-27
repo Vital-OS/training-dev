@@ -41,7 +41,7 @@ const recentSessions = (uid) => {
 };
 const setsOfEx = (ex) => (Array.isArray(ex?.setsArray) && ex.setsArray.length ? ex.setsArray : Array.isArray(ex?.sets) ? ex.sets : []);
 
-// Vorwerte: Sätze der letzten Einheit je Übung. Fehler/Demo/Offline-ohne-Cache → leer.
+// Vorwerte: Sätze vom letzten Mal je Übung. Fehler/Demo/Offline-ohne-Cache → leer.
 export async function lastSetsFor(uid, exerciseId) {
   if (DEMO || !exerciseId) return [];
   try {
