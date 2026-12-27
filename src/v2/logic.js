@@ -19,10 +19,28 @@ export function topReps(target) {
 
 const fmt = (n) => String(n).replace('.', ',');
 
+// Zeit-Angaben aus dem Plan: "45 Sek.", "30 s", "2 Min" → Sekunden; sonst null.
+export function parseSeconds(v) {
+  if (blank(v)) return null;
+  const m = String(v).trim().match(/^(\d+(?:[.,]\d+)?)\s*(sek\.?|sec\.?|s|min\.?)$/i);
+  if (!m) return null;
+  const n = Number(m[1].replace(',', '.'));
+  return /^min/i.test(m[2]) ? Math.round(n * 60) : Math.round(n);
+}
+const hasTime = (sets = []) => sets.some((s) => num(s?.duration) !== null);
+
 // Satz aus Plan-Vorlage (templateSets) oder Vorwert: Zahlen werden vorbelegt,
 // Bereiche wie "8-12" bleiben leer (nichts erfinden), Ziel steht als Text daneben.
-function planSet(t = {}, last = null) {
+function planSet(t = {}, last = null, time = false) {
   const targetReps = t.reps ?? t.targetReps ?? null;
+  if (time) {
+    const secs = parseSeconds(targetReps) ?? num(last?.duration);
+    return {
+      reps: '', weight: '', duration: secs === null ? '' : String(secs),
+      setType: t.setType || 'normal', done: false,
+      target: targetReps !== null && targetReps !== '' ? String(targetReps) : '',
+    };
+  }
   const targetWeight = t.weight ?? t.targetWeight ?? null;
   const reps = num(targetReps) ?? num(last?.reps);
   const weight = num(targetWeight) ?? num(last?.weight);
@@ -43,15 +61,18 @@ export function makeExercise(planEx = {}, lastSets = [], from = null) {
       reps: planEx.target_reps ?? null,
       weight: planEx.target_weight ?? planEx.weight ?? null,
     }));
+  const time = ['duration', 'time'].includes(planEx.trackingType)
+    || tpl.some((t) => parseSeconds(t.reps ?? t.targetReps ?? planEx.target_reps) !== null);
   return {
     key: String(planEx.id ?? planEx.exercise_id ?? planEx.name),
     id: planEx.exercise_id ?? planEx.id ?? null,
     name: planEx.name ?? 'Übung',
     note: planEx.note ?? '',
+    trackingType: time ? 'duration' : 'weight_reps',
     planned: setsSummary(planEx),
     source: 'plan',
     routineLabel: from?.label ?? from?.name ?? '',
-    sets: tpl.map((t, i) => planSet(t, lastSets[i] ?? lastSets[lastSets.length - 1] ?? null)),
+    sets: tpl.map((t, i) => planSet(t, lastSets[i] ?? lastSets[lastSets.length - 1] ?? null, time)),
   };
 }
 
@@ -61,19 +82,21 @@ export function makeFreeExercise(rec = {}, lastSets = []) {
   const name = rec.displayName ?? rec.name ?? 'Übung';
   const slug = String(name).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const seed = lastSets.length ? lastSets : [{}];
+  const time = hasTime(lastSets);
   return {
     key: String(id ?? `inbox_${slug}`),
     id: id ?? `inbox_${slug}`,
     name,
     note: '',
     source: rec.source ?? (id ? 'unknown' : 'inbox'),
-    sets: seed.map((s) => planSet({}, s)),
+    trackingType: time ? 'duration' : 'weight_reps',
+    sets: seed.map((s) => planSet({}, s, time)),
   };
 }
 
 export const addSet = (ex) => {
   const last = ex.sets[ex.sets.length - 1] ?? {};
-  return { ...ex, sets: [...ex.sets, { reps: last.reps ?? '', weight: last.weight ?? '', setType: 'normal', done: false, target: last.target ?? '' }] };
+  return { ...ex, sets: [...ex.sets, { reps: last.reps ?? '', weight: last.weight ?? '', ...(ex.trackingType === 'duration' ? { duration: last.duration ?? '' } : {}), setType: 'normal', done: false, target: last.target ?? '' }] };
 };
 export const removeLastSet = (ex) => (ex.sets.length > 1 ? { ...ex, sets: ex.sets.slice(0, -1) } : ex);
 export const updateSet = (ex, i, patch) => ({ ...ex, sets: ex.sets.map((s, idx) => (idx === i ? { ...s, ...patch } : s)) });
@@ -92,6 +115,7 @@ export function adoptLast(ex, lastSets = []) {
     ...ex,
     sets: ex.sets.map((s, i) => {
       const l = lastSets[i] ?? lastSets[lastSets.length - 1];
+      if (ex.trackingType === 'duration') { const d = num(l.duration); return { ...s, duration: d === null ? s.duration : String(d) }; }
       const reps = num(l.reps);
       const weight = num(l.weight);
       return { ...s, reps: reps === null ? s.reps : String(reps), weight: weight === null ? s.weight : String(weight) };
@@ -100,6 +124,10 @@ export function adoptLast(ex, lastSets = []) {
 }
 
 export const lastLabel = (lastSets = []) => {
+  if (hasTime(lastSets)) {
+    const t = lastSets.filter((x) => num(x.duration) !== null).map((x) => num(x.duration));
+    return t.every((x) => x === t[0]) ? `${t.length} × ${fmt(t[0])} Sek.` : t.map((x) => `${fmt(x)} Sek.`).join(' · ');
+  }
   const sets = lastSets.filter((s) => num(s.reps) !== null || num(s.weight) !== null);
   if (!sets.length) return '';
   const w = num(sets[0].weight);
@@ -149,9 +177,12 @@ export function toSessionExercises(exs) {
       primaryMuscles: ex.primaryMuscles ?? [],
       secondaryMuscles: ex.secondaryMuscles ?? [],
       stabilizers: ex.stabilizers ?? [],
+      ...(ex.trackingType === 'duration' ? { trackingType: 'duration' } : {}),
       setsArray: ex.sets
         .filter((s) => s.done)
-        .map((s) => ({ reps: s.reps ?? '', weight: s.weight ?? '', setType: s.setType || 'normal', rir: '' })),
+        .map((s) => (ex.trackingType === 'duration'
+          ? { reps: '', weight: '', duration: s.duration ?? '', setType: s.setType || 'normal', rir: '' }
+          : { reps: s.reps ?? '', weight: s.weight ?? '', setType: s.setType || 'normal', rir: '' })),
       slotId: null,
     }))
     .filter((ex) => ex.setsArray.length > 0);
@@ -189,6 +220,7 @@ export function fillBlanks(ex, lastSets = []) {
     ...ex,
     sets: ex.sets.map((s, i) => {
       const l = lastSets[i] ?? lastSets[lastSets.length - 1];
+      if (ex.trackingType === 'duration') { const d = num(l.duration); return { ...s, duration: (s.duration === '' || s.duration == null) && d !== null ? String(d) : s.duration }; }
       const reps = num(l.reps);
       const weight = num(l.weight);
       return {
@@ -211,9 +243,11 @@ export function exercisesFromSession(session = {}) {
     primaryMuscles: ex.primaryMuscles ?? [],
     secondaryMuscles: ex.secondaryMuscles ?? [],
     stabilizers: ex.stabilizers ?? [],
+    trackingType: ex.trackingType === 'duration' || hasTime(ex.setsArray ?? ex.sets) ? 'duration' : 'weight_reps',
     sets: (ex.setsArray ?? ex.sets ?? []).map((s) => ({
       reps: blank(s.reps) ? '' : String(s.reps),
       weight: blank(s.weight) ? '' : String(s.weight),
+      ...(!blank(s.duration) ? { duration: String(s.duration) } : {}),
       setType: s.setType || 'normal',
       done: true,
       target: '',

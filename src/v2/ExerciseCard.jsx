@@ -4,6 +4,7 @@ import { toggleAll, addSet, removeLastSet, toggleSet, updateSet, adoptLast, appl
 // Smart = ein Tipp: "Wie letztes Mal" übernimmt, der Chip schlägt die Steigerung vor.
 export default function ExerciseCard({ ex, last = [], target = null, onChange }) {
   const done = isExerciseDone(ex);
+  const time = ex.trackingType === 'duration';
   const label = lastLabel(last);
   const hint = progressionHint(last, target ?? ex.sets.find((s) => s.target)?.target ?? null);
   return (
@@ -21,14 +22,21 @@ export default function ExerciseCard({ ex, last = [], target = null, onChange })
           {hint ? <button type="button" className="v2-chip v2-chip--up" onClick={() => onChange(applyHint(ex, hint))}>{hint.label}</button> : null}
         </div>
       ) : null}
-      <div className="v2-cols" aria-hidden="true"><span /><span>Wdh.</span><span>kg</span><span /></div>
+      <div className={`v2-cols${time ? ' v2-cols--time' : ''}`} aria-hidden="true">{time ? <><span /><span>Sek.</span><span /></> : <><span /><span>Wdh.</span><span>kg</span><span /></>}</div>
       {ex.sets.map((s, i) => (
-        <div className="v2-set" key={i} data-done={s.done ? 'true' : 'false'}>
+        <div className={`v2-set${time ? ' v2-set--time' : ''}`} key={i} data-done={s.done ? 'true' : 'false'}>
           <span className="v2-set-no">{i + 1}</span>
-          <input className="input" inputMode="decimal" aria-label={`Satz ${i + 1} Wiederholungen`} placeholder={s.target || '–'}
-            value={s.reps} onChange={(e) => onChange(updateSet(ex, i, { reps: e.target.value }))} />
-          <input className="input" inputMode="decimal" aria-label={`Satz ${i + 1} Gewicht in Kilogramm`} placeholder="–"
-            value={s.weight} onChange={(e) => onChange(updateSet(ex, i, { weight: e.target.value }))} />
+          {time ? (
+            <input className="input" inputMode="numeric" aria-label={`Satz ${i + 1} Sekunden`} placeholder={s.target || '–'}
+              value={s.duration ?? ''} onChange={(e) => onChange(updateSet(ex, i, { duration: e.target.value }))} />
+          ) : (
+            <>
+              <input className="input" inputMode="decimal" aria-label={`Satz ${i + 1} Wiederholungen`} placeholder={s.target || '–'}
+                value={s.reps} onChange={(e) => onChange(updateSet(ex, i, { reps: e.target.value }))} />
+              <input className="input" inputMode="decimal" aria-label={`Satz ${i + 1} Gewicht in Kilogramm`} placeholder="–"
+                value={s.weight} onChange={(e) => onChange(updateSet(ex, i, { weight: e.target.value }))} />
+            </>
+          )}
           <button type="button" className="v2-check" aria-pressed={s.done} aria-label={`Satz ${i + 1} ${s.done ? 'zurücknehmen' : 'erledigt'}`}
             onClick={() => { if (navigator.vibrate && !s.done) navigator.vibrate(12); onChange(toggleSet(ex, i)); }}>✓</button>
         </div>

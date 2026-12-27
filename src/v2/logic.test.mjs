@@ -4,7 +4,7 @@ import {
   num, topReps, makeExercise, makeFreeExercise, addSet, removeLastSet, toggleSet, adoptLast,
   lastLabel, progressionHint, applyHint, isExerciseDone, progressOf,
   toSessionExercises, mergeIntoSession, volumeOf,
-  fillBlanks, toggleAll, exercisesFromSession, addPlanExercises, orderRoutines,
+  fillBlanks, toggleAll, parseSeconds, exercisesFromSession, addPlanExercises, orderRoutines,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -195,4 +195,42 @@ test('orderRoutines: Wochentags-Treffer zuerst, sonst Reihenfolge', () => {
   const rs = [{ id: 'a', weekdays: [0] }, { id: 'b', weekdays: [2] }, { id: 'c' }];
   assert.deepEqual(orderRoutines(rs, 2).map((r) => r.id), ['b', 'a', 'c']);
   assert.deepEqual(orderRoutines(rs, 5).map((r) => r.id), ['a', 'b', 'c']);
+});
+
+test('parseSeconds: Sek./s/Min, sonst null', () => {
+  assert.equal(parseSeconds('45 Sek.'), 45);
+  assert.equal(parseSeconds('30 s'), 30);
+  assert.equal(parseSeconds('2 Min'), 120);
+  assert.equal(parseSeconds('1,5 min'), 90);
+  assert.equal(parseSeconds('10'), null);
+  assert.equal(parseSeconds('8-12'), null);
+  assert.equal(parseSeconds(null), null);
+});
+
+test('Zeit-Übung: Plank aus dem Plan bekommt Sekunden statt Wdh./kg', () => {
+  const ex = makeExercise({ id: 'p', name: 'Plank', templateSets: [{ reps: '45 Sek.' }, { reps: '45 Sek.' }] });
+  assert.equal(ex.trackingType, 'duration');
+  assert.deepEqual(ex.sets.map((s) => [s.duration, s.reps, s.weight]), [['45', '', ''], ['45', '', '']]);
+  assert.equal(ex.sets[0].target, '45 Sek.');
+  assert.equal(makeExercise({ id: 'k', name: 'K', templateSets: [{ reps: 10, weight: 5 }] }).trackingType, 'weight_reps');
+});
+
+test('Zeit-Übung: Session-Format mit duration, Roundtrip, Vorwerte', () => {
+  let ex = makeExercise({ id: 'p', name: 'Plank', templateSets: [{ reps: '45 Sek.' }] });
+  ex = toggleSet(ex, 0);
+  const out = toSessionExercises([ex])[0];
+  assert.equal(out.trackingType, 'duration');
+  assert.deepEqual(out.setsArray, [{ reps: '', weight: '', duration: '45', setType: 'normal', rir: '' }]);
+  const back = exercisesFromSession(mergeIntoSession({}, [ex]))[0];
+  assert.equal(back.trackingType, 'duration');
+  assert.equal(back.sets[0].duration, '45');
+  assert.equal(lastLabel([{ duration: 45 }, { duration: 45 }, { duration: 45 }]), '3 × 45 Sek.');
+  assert.equal(lastLabel([{ duration: 40 }, { duration: 30 }]), '40 Sek. · 30 Sek.');
+  const free = makeFreeExercise({ id: 'p2', name: 'Wandsitzen' }, [{ duration: 60 }]);
+  assert.equal(free.trackingType, 'duration');
+  assert.equal(free.sets[0].duration, '60');
+  const blank = { ...ex, sets: [{ ...ex.sets[0], duration: '' }] };
+  assert.equal(fillBlanks(blank, [{ duration: 50 }]).sets[0].duration, '50');
+  assert.equal(adoptLast(ex, [{ duration: 55 }]).sets[0].duration, '55');
+  assert.equal(addSet(ex).sets[1].duration, '45');
 });
