@@ -30,3 +30,13 @@ Planabschlüsse und planResponses gehören weiter zur Klienten-App.
 Der Logger verwendet fitness/{uid}/sessions. Lokale Entwürfe auf
 vos-logbuch.web.app bleiben an diese Herkunft gebunden. Vor einer
 Umleitung müssen dort ungesendete Änderungen synchronisiert sein.
+
+## v2 (neben v1)
+
+`/v2/` ist die neue Klienten-Ansicht: Heute (Coach-Plan mit editierbarem
+Satz-Grid, Vorwerte vorbelegt, „Nur als erledigt markieren"), Frei (Übung suchen,
+loggen) und Mehr. Alles Bestehende (`/`, `session.html`, `/v1/`) bleibt v1 und
+unverändert; der Umschalter liegt in den Einstellungen von v1 und unter „Mehr" in v2.
+Quelle: `v2/index.html`, `src/v2/` (Logik + Tests in `logic.js`). Design und
+Entscheidungen: `docs/superpowers/specs/2026-12-27-training-v2-design.md`.
+Der Katalog-Chunk (~3,5 MB) lädt erst bei Suche und Speichern, nicht beim Start.

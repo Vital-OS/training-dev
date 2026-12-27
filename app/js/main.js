@@ -265,6 +265,7 @@ const sheetEl = () => {
               : ''}
           <button class="sup-btn sup-btn-secondary sup-btn-full" data-act="send-note" ${state.note.trim() ? '' : 'disabled'}>Senden</button>
         </div>
+        <a class="sup-btn sup-btn-secondary sup-btn-full" href="./v2/">Neue Ansicht ausprobieren (v2)</a>
         <button class="sup-btn sup-btn-secondary sup-btn-full" data-act="signout">Abmelden</button>
         <p class="sup-foot-note">Mein Training · von deinem Coach · VitalOS</p>
       </div>

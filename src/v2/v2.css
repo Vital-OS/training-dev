@@ -1,0 +1,44 @@
+/* v2 — ergänzt das Design-Kit (tokens.css/kit.css), keine eigenen Rohwerte. */
+.v2-screen { padding-bottom: calc(160px + var(--safe-b)); }
+.v2-tabs { grid-template-columns: repeat(3, 1fr); }
+.v2-left { text-align: left; margin: 0 0 var(--sp-4); }
+
+.v2-ex { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-4); }
+.v2-ex[data-done="true"] { border-color: var(--green); background: color-mix(in oklab, var(--green) 8%, var(--card)); }
+.v2-ex-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.v2-ex-name { font-size: var(--fs-500); font-weight: 600; margin: 0; }
+.v2-ex-note { font-size: var(--fs-300); color: var(--muted); margin: var(--sp-2) 0 0; }
+
+.v2-smart { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+.v2-last { font-size: var(--fs-300); color: var(--muted); flex: 1 1 100%; }
+.v2-chip { min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font-size: var(--fs-300); font-weight: 600; }
+.v2-chip--up { border-color: var(--accent-border); background: var(--accent-glow); color: var(--accent); }
+
+.v2-cols, .v2-set { display: grid; grid-template-columns: 24px 1fr 1fr 48px; gap: var(--sp-2); align-items: center; }
+.v2-cols { margin-top: var(--sp-3); font-size: var(--fs-300); color: var(--dim); text-align: center; }
+.v2-set { margin-top: var(--sp-2); }
+.v2-set .input { text-align: center; font-size: var(--fs-500); font-variant-numeric: tabular-nums; min-width: 0; }
+.v2-set-no { color: var(--dim); text-align: center; font-size: var(--fs-300); }
+.v2-check { width: 48px; height: 48px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--bg2); color: var(--dim); font-size: var(--fs-500); font-weight: 700; }
+.v2-check[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.v2-check:focus-visible, .v2-chip:focus-visible, .v2-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.v2-set-actions { display: flex; gap: var(--sp-4); margin-top: var(--sp-2); }
+.v2-link { min-height: var(--ctl); padding: 0 var(--sp-2); color: var(--muted); font-size: var(--fs-400); font-weight: 600; background: none; border: 0; }
+.v2-link--center { display: block; margin: var(--sp-2) auto 0; }
+.v2-link:disabled { opacity: 0.5; }
+.v2-add { margin-top: var(--sp-4); }
+.v2-ok { color: var(--green); font-size: var(--fs-400); margin: var(--sp-3) 0 0; text-align: center; }
+.v2-done-line { color: var(--muted); font-size: var(--fs-400); margin: var(--sp-2) 0 var(--sp-3); }
+
+/* Hauptaktion bleibt über der Tab-Leiste erreichbar (eine Hand). */
+.v2-actions { position: sticky; bottom: calc(56px + var(--safe-b) + var(--sp-3)); margin-top: var(--sp-5); display: grid; gap: var(--sp-1); padding: var(--sp-2); background: color-mix(in oklab, var(--bg) 92%, transparent); border-radius: var(--r-m); }
+
+.v2-search { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--bg); display: flex; flex-direction: column; padding: var(--sp-4); padding-bottom: calc(var(--sp-4) + var(--safe-b)); max-width: var(--maxw); margin: 0 auto; box-sizing: border-box; }
+.v2-search-bar { display: flex; gap: var(--sp-2); }
+.v2-search-bar .input { flex: 1; min-width: 0; }
+.v2-search-list { overflow-y: auto; margin-top: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); }
+.v2-search-h { font-size: var(--fs-300); color: var(--muted); margin: var(--sp-2) 0 0; }
+.v2-search .exrow { text-align: left; }
+
+.v2-stack { display: grid; gap: var(--sp-3); }

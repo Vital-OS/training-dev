@@ -15,6 +15,6 @@ export default defineConfig({
   build: {
     outDir: 'dist-training',
     emptyOutDir: false,
-    rollupOptions: { input: resolve('session.html') },
+    rollupOptions: { input: { session: resolve('session.html'), v2: resolve('v2/index.html') } },
   },
 });

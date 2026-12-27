@@ -34,7 +34,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/v1/')) return;
   // Cache the exercise catalog only when the logger is opened.
-  if (SESSION.some(path => new URL(path, self.location).href === url.origin + url.pathname)) {
+  // /v2/ liefert v2/index.html (Hosting-Verzeichnis-Index).
+  const pathname = url.pathname === '/v2/' ? '/v2/index.html' : url.pathname;
+  if (SESSION.some(path => new URL(path, self.location).href === url.origin + pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(e.request, { ignoreSearch: true });

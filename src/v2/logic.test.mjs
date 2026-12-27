@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  num, topReps, makeExercise, makeFreeExercise, addSet, removeLastSet, toggleSet, adoptLast,
+  lastLabel, progressionHint, applyHint, isExerciseDone, progressOf, setLogsOf,
+  toSessionExercises, buildSessionDoc, exercisesFromSession, volumeOf,
+  fillBlanks, applySetLogs, allDoneLogs,
+} from './logic.js';
+
+test('num: Komma, leer, Müll', () => {
+  assert.equal(num('12,5'), 12.5);
+  assert.equal(num(''), null);
+  assert.equal(num(null), null);
+  assert.equal(num('abc'), null);
+  assert.equal(num(0), 0);
+});
+
+test('topReps: Bereich, Zahl, Text', () => {
+  assert.equal(topReps('8-12'), 12);
+  assert.equal(topReps(10), 10);
+  assert.equal(topReps('AMRAP'), null);
+  assert.equal(topReps(null), null);
+});
+
+test('makeExercise: Plan-Zahlen vorbelegt, Bereich leer, Vorwert füllt Lücke', () => {
+  const ex = makeExercise(
+    { id: 'a', name: 'Kniebeuge', templateSets: [{ reps: 10, weight: 40 }, { reps: '8-12', weight: null }] },
+    [{ reps: 9, weight: 42 }, { reps: 8, weight: 42 }],
+  );
+  assert.equal(ex.sets[0].reps, '10');
+  assert.equal(ex.sets[0].weight, '40');
+  assert.equal(ex.sets[1].reps, '8'); // Bereich → Vorwert
+  assert.equal(ex.sets[1].weight, '42');
+  assert.equal(ex.sets[1].target, '8-12');
+  assert.equal(ex.sets.every((s) => s.done === false), true);
+});
+
+test('makeExercise: ohne templateSets → target_sets leere Sätze', () => {
+  const ex = makeExercise({ name: 'Plank', target_sets: 2 });
+  assert.equal(ex.sets.length, 2);
+  assert.equal(ex.sets[0].reps, '');
+});
+
+test('makeFreeExercise: inbox-Slug ohne id, Vorwerte vorbelegt', () => {
+  const ex = makeFreeExercise({ displayName: 'Meine Übung' }, [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }]);
+  assert.equal(ex.id, 'inbox_meine-ubung');
+  assert.equal(ex.source, 'inbox');
+  assert.equal(ex.sets.length, 2);
+  assert.equal(ex.sets[0].weight, '20');
+  assert.equal(makeFreeExercise({ id: 'bench', name: 'Bankdrücken' }).sets.length, 1);
+});
+
+test('Sätze: addSet kopiert letzten Satz, removeLastSet lässt min. 1', () => {
+  let ex = makeExercise({ name: 'X', templateSets: [{ reps: 10, weight: 5 }] });
+  ex = addSet(ex);
+  assert.equal(ex.sets.length, 2);
+  assert.equal(ex.sets[1].reps, '10');
+  assert.equal(ex.sets[1].done, false);
+  ex = removeLastSet(removeLastSet(ex));
+  assert.equal(ex.sets.length, 1);
+});
+
+test('Erledigt: Übung nur wenn alle Sätze, Fortschritt, setLogs', () => {
+  let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 5 }, { reps: 5 }] });
+  const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5 }] });
+  a = toggleSet(a, 0);
+  assert.equal(isExerciseDone(a), false);
+  a = toggleSet(a, 1);
+  assert.equal(isExerciseDone(a), true);
+  assert.deepEqual(progressOf([a, b]), { done: 1, total: 2 });
+  assert.deepEqual(setLogsOf([a, b]), { a: [0, 1] });
+  assert.equal(isExerciseDone({ sets: [] }), false);
+});
+
+test('adoptLast: übernimmt Vorwerte, fehlender Index = letzter Wert', () => {
+  const ex = makeExercise({ name: 'X', templateSets: [{}, {}, {}] });
+  const out = adoptLast(ex, [{ reps: 10, weight: 30 }, { reps: 9, weight: 30 }]);
+  assert.deepEqual(out.sets.map((s) => s.reps), ['10', '9', '9']);
+  assert.equal(adoptLast(ex, []), ex);
+});
+
+test('lastLabel: gleich → "3 × 10 · 40 kg", variabel → Liste, leer → ""', () => {
+  assert.equal(lastLabel([{ reps: 10, weight: 40 }, { reps: 10, weight: 40 }, { reps: 10, weight: 40 }]), '3 × 10 · 40 kg');
+  assert.equal(lastLabel([{ reps: 10, weight: 40 }, { reps: 8, weight: 42.5 }]), '10×40 · 8×42,5');
+  assert.equal(lastLabel([]), '');
+});
+
+test('progressionHint: oberes Ziel erreicht → Gewicht; darunter → Wdh.; sonst null', () => {
+  const full = [{ reps: 12, weight: 40 }, { reps: 12, weight: 40 }];
+  assert.deepEqual(progressionHint(full, '8-12'), { kind: 'weight', weight: 42.5, label: '+2,5 kg → 42,5 kg' });
+  const part = [{ reps: 10, weight: 40 }, { reps: 9, weight: 40 }];
+  assert.equal(progressionHint(part, '8-12').kind, 'reps');
+  assert.equal(progressionHint(part, '8-12').reps, 10);
+  assert.equal(progressionHint(part, null), null);
+  assert.equal(progressionHint([], '8-12'), null);
+  assert.equal(progressionHint([{ reps: 12, weight: 40 }, { reps: 12, weight: 45 }], '8-12'), null);
+});
+
+test('applyHint setzt Gewicht bzw. Wdh. aller Sätze', () => {
+  const ex = makeExercise({ name: 'X', templateSets: [{ reps: 10, weight: 40 }, { reps: 10, weight: 40 }] });
+  assert.equal(applyHint(ex, { kind: 'weight', weight: 42.5 }).sets[1].weight, '42.5');
+  assert.equal(applyHint(ex, { kind: 'reps', reps: 11 }).sets[0].reps, '11');
+  assert.equal(applyHint(ex, null), ex);
+});
+
+test('Session-Doc: nur erledigte Sätze, Dauer, keine leeren Übungen', () => {
+  let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }] });
+  const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5 }] });
+  a = toggleSet(a, 0);
+  const ex = toSessionExercises([a, b]);
+  assert.equal(ex.length, 1);
+  assert.deepEqual(ex[0].setsArray, [{ reps: '10', weight: '20', setType: 'normal', rir: '' }]);
+  const doc = buildSessionDoc({ label: 'Tag 1', exercises: [a, b], startedAt: 0, now: 45 * 60000 });
+  assert.equal(doc.duration, 45);
+  assert.equal(doc.block, 'Tag 1');
+  assert.equal(doc.source, 'training-v2');
+  assert.equal('duration' in buildSessionDoc({ exercises: [] }), false);
+});
+
+test('exercisesFromSession: Roundtrip, Sätze gelten als erledigt', () => {
+  let a = makeFreeExercise({ id: 'a', name: 'A' }, [{ reps: 8, weight: 50 }]);
+  a = toggleSet(a, 0);
+  const back = exercisesFromSession(buildSessionDoc({ exercises: [a] }));
+  assert.equal(back[0].sets[0].reps, '8');
+  assert.equal(back[0].sets[0].done, true);
+  assert.equal(back[0].name, 'A');
+});
+
+test('volumeOf: nur erledigte Sätze', () => {
+  let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }] });
+  a = toggleSet(a, 0);
+  assert.equal(volumeOf([a]), 200);
+});
+
+test('fillBlanks: nur leere Felder, Eingetipptes bleibt', () => {
+  const ex = { key: 'a', sets: [{ reps: '', weight: '', done: false }, { reps: '7', weight: '', done: false }] };
+  const out = fillBlanks(ex, [{ reps: 10, weight: 30 }]);
+  assert.deepEqual(out.sets.map((s) => [s.reps, s.weight]), [['10', '30'], ['7', '30']]);
+  assert.equal(fillBlanks(ex, []), ex);
+});
+
+test('applySetLogs: markiert gespeicherte Sätze, lässt andere Übungen', () => {
+  const exs = [makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] }), makeExercise({ id: 'b', name: 'B', templateSets: [{}] })];
+  const out = applySetLogs(exs, { a: [1] });
+  assert.deepEqual(out[0].sets.map((s) => s.done), [false, true]);
+  assert.equal(out[1], exs[1]);
+  assert.equal(applySetLogs(exs, undefined)[0], exs[0]);
+});
+
+test('allDoneLogs: alle Schlüssel + alle Satzindizes', () => {
+  const exs = [makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] })];
+  assert.deepEqual(allDoneLogs(exs), { doneExerciseIds: ['a'], setLogs: { a: [0, 1] } });
+});
