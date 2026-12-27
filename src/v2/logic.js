@@ -75,6 +75,12 @@ export const removeLastSet = (ex) => (ex.sets.length > 1 ? { ...ex, sets: ex.set
 export const updateSet = (ex, i, patch) => ({ ...ex, sets: ex.sets.map((s, idx) => (idx === i ? { ...s, ...patch } : s)) });
 export const toggleSet = (ex, i) => updateSet(ex, i, { done: !ex.sets[i].done });
 
+// Übung als Ganzes abhaken (ohne Werte zu erfinden) bzw. wieder zurücknehmen.
+export const toggleAll = (ex) => {
+  const all = ex.sets.length > 0 && ex.sets.every((s) => s.done);
+  return { ...ex, sets: ex.sets.map((s) => ({ ...s, done: !all })) };
+};
+
 // "Wie letztes Mal": Werte der letzten Einheit übernehmen (Anzahl bleibt, fehlende = letzter Wert).
 export function adoptLast(ex, lastSets = []) {
   if (!lastSets.length) return ex;
@@ -153,44 +159,32 @@ export function toSessionExercises(exs) {
       setsArray: ex.sets
         .filter((s) => s.done)
         .map((s) => ({ reps: s.reps ?? '', weight: s.weight ?? '', setType: s.setType || 'normal', rir: '' })),
+      slotId: null,
     }))
     .filter((ex) => ex.setsArray.length > 0);
 }
 
-export function buildSessionDoc({ label = '', exercises = [], startedAt = null, now = Date.now(), source = 'training-v2' } = {}) {
-  const duration = startedAt !== null && startedAt !== undefined ? Math.max(1, Math.round((now - startedAt) / 60000)) : null;
-  return {
-    block: label,
-    exercises: toSessionExercises(exercises),
-    effort: null,
-    mood: '',
-    notes: '',
-    sessionMode: 'strength',
-    slots: [],
-    ...(duration ? { duration } : {}),
-    source,
-  };
-}
+const exId = (e) => String(e?.exercise_id ?? e?.id ?? e?.name ?? '');
 
-// Aus gespeicherter Session wieder Draft-Übungen machen (Freies Training fortsetzen).
-export function exercisesFromSession(session = {}) {
-  return (session.exercises ?? []).map((ex) => ({
-    key: String(ex.id ?? ex.exercise_id ?? ex.name),
-    id: ex.id ?? ex.exercise_id ?? null,
-    name: ex.name ?? 'Übung',
-    note: ex.note ?? '',
-    source: ex.source ?? 'unknown',
-    primaryMuscles: ex.primaryMuscles ?? [],
-    secondaryMuscles: ex.secondaryMuscles ?? [],
-    stabilizers: ex.stabilizers ?? [],
-    sets: (ex.setsArray ?? ex.sets ?? []).map((s) => ({
-      reps: blank(s.reps) ? '' : String(s.reps),
-      weight: blank(s.weight) ? '' : String(s.weight),
-      setType: s.setType || 'normal',
-      done: true,
-      target: '',
-    })),
-  }));
+// Egal woher die Einheit stammt (Plan, frei): dieselben Übungen im selben Standardformat,
+// in dieselbe Tages-Session (kanonisches Dokument `date`, wie der Session-Tab sie liest).
+// Vorhandenes bleibt: gleiche Übung wird ersetzt, neue angehängt, fremde Felder bleiben.
+export function mergeIntoSession(existing = {}, drafts = [], { label = '', startedAt = null, now = Date.now() } = {}) {
+  const incoming = toSessionExercises(drafts);
+  const base = Array.isArray(existing.exercises) ? existing.exercises : [];
+  const byId = new Map(incoming.map((e) => [exId(e), e]));
+  const merged = base.map((e) => byId.get(exId(e)) ?? e);
+  const have = new Set(base.map(exId));
+  for (const e of incoming) if (!have.has(exId(e))) merged.push(e);
+  const minutes = startedAt !== null && startedAt !== undefined ? Math.max(1, Math.round((now - startedAt) / 60000)) : null;
+  const blank = (v) => v === null || v === undefined || v === '';
+  return {
+    effort: null, mood: '', location: '', notes: '', trainingsart: '', sessionMode: 'strength', slots: [],
+    ...existing,
+    block: blank(existing.block) ? label : existing.block,
+    exercises: merged,
+    ...(blank(existing.duration) && minutes ? { duration: minutes } : {}),
+  };
 }
 
 export const volumeOf = (exs) => exs.reduce((sum, ex) => sum + ex.sets.reduce((a, s) => (s.done ? a + (num(s.reps) ?? 0) * (num(s.weight) ?? 0) : a), 0), 0);
@@ -219,11 +213,4 @@ export function applySetLogs(exs, setLogs = {}) {
     const idx = Array.isArray(setLogs?.[ex.key]) ? setLogs[ex.key] : [];
     return idx.length ? { ...ex, sets: ex.sets.map((s, i) => ({ ...s, done: idx.includes(i) || s.done })) } : ex;
   });
-}
-
-// "Nur als erledigt markieren": alle Übungen + alle Sätze, ohne Werte zu erfinden.
-export function allDoneLogs(exs) {
-  const setLogs = {};
-  for (const ex of exs) setLogs[ex.key] = ex.sets.map((_, i) => i);
-  return { doneExerciseIds: exs.map((e) => e.key), setLogs };
 }

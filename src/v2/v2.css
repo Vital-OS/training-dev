@@ -42,3 +42,6 @@
 .v2-search .exrow { text-align: left; }
 
 .v2-stack { display: grid; gap: var(--sp-3); }
+.v2-sum { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-3) var(--sp-4); }
+.v2-sum-name { font-size: var(--fs-500); font-weight: 600; }
+.v2-hint { font-size: var(--fs-300); color: var(--muted); text-align: center; margin: 0; }

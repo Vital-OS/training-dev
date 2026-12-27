@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   num, topReps, makeExercise, makeFreeExercise, addSet, removeLastSet, toggleSet, adoptLast,
-  lastLabel, progressionHint, applyHint, isExerciseDone, progressOf, setLogsOf,
-  toSessionExercises, buildSessionDoc, exercisesFromSession, volumeOf,
-  fillBlanks, applySetLogs, allDoneLogs,
+  lastLabel, progressionHint, doneExerciseKeys, applyHint, isExerciseDone, progressOf, setLogsOf,
+  toSessionExercises, mergeIntoSession, volumeOf,
+  fillBlanks, applySetLogs, toggleAll,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -103,27 +103,48 @@ test('applyHint setzt Gewicht bzw. Wdh. aller Sätze', () => {
   assert.equal(applyHint(ex, null), ex);
 });
 
-test('Session-Doc: nur erledigte Sätze, Dauer, keine leeren Übungen', () => {
+test('Session-Übungen: nur erledigte Sätze, Standardformat, keine leeren Übungen', () => {
   let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }] });
   const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5 }] });
   a = toggleSet(a, 0);
   const ex = toSessionExercises([a, b]);
   assert.equal(ex.length, 1);
   assert.deepEqual(ex[0].setsArray, [{ reps: '10', weight: '20', setType: 'normal', rir: '' }]);
-  const doc = buildSessionDoc({ label: 'Tag 1', exercises: [a, b], startedAt: 0, now: 45 * 60000 });
-  assert.equal(doc.duration, 45);
-  assert.equal(doc.block, 'Tag 1');
-  assert.equal(doc.source, 'training-v2');
-  assert.equal('duration' in buildSessionDoc({ exercises: [] }), false);
+  assert.equal(ex[0].slotId, null);
+  assert.equal(ex[0].exercise_id, 'a');
 });
 
-test('exercisesFromSession: Roundtrip, Sätze gelten als erledigt', () => {
-  let a = makeFreeExercise({ id: 'a', name: 'A' }, [{ reps: 8, weight: 50 }]);
+test('mergeIntoSession: neue Session im Standardformat, Dauer, kein Fremdfeld', () => {
+  let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 10, weight: 20 }] });
   a = toggleSet(a, 0);
-  const back = exercisesFromSession(buildSessionDoc({ exercises: [a] }));
-  assert.equal(back[0].sets[0].reps, '8');
-  assert.equal(back[0].sets[0].done, true);
-  assert.equal(back[0].name, 'A');
+  const doc = mergeIntoSession({}, [a], { label: 'Tag 1', startedAt: 0, now: 45 * 60000 });
+  assert.equal(doc.block, 'Tag 1');
+  assert.equal(doc.duration, 45);
+  assert.equal(doc.sessionMode, 'strength');
+  assert.deepEqual(doc.slots, []);
+  assert.equal('source' in doc, false);
+  assert.equal('duration' in mergeIntoSession({}, [a], { label: 'x' }), false);
+});
+
+test('mergeIntoSession: Plan + frei in derselben Session, gleiche Übung ersetzt, Fremdes bleibt', () => {
+  const existing = {
+    block: 'Push', notes: 'Notiz', activityAddons: [{ type: 'run' }], duration: 60,
+    exercises: [
+      { id: 'a', exercise_id: 'a', name: 'A', setsArray: [{ reps: '5', weight: '10' }] },
+      { id: 'z', exercise_id: 'z', name: 'Z', setsArray: [{ reps: '8', weight: '30' }] },
+    ],
+  };
+  let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 6, weight: 12 }] });
+  let c = makeFreeExercise({ id: 'c', name: 'C' }, [{ reps: 9, weight: 15 }]);
+  a = toggleSet(a, 0); c = toggleSet(c, 0);
+  const doc = mergeIntoSession(existing, [a, c], { label: 'Egal', startedAt: 0, now: 60000 });
+  assert.deepEqual(doc.exercises.map((e) => e.id), ['a', 'z', 'c']);
+  assert.equal(doc.exercises[0].setsArray[0].reps, '6');
+  assert.equal(doc.exercises[1].name, 'Z');
+  assert.equal(doc.block, 'Push');
+  assert.equal(doc.duration, 60);
+  assert.equal(doc.notes, 'Notiz');
+  assert.deepEqual(doc.activityAddons, [{ type: 'run' }]);
 });
 
 test('volumeOf: nur erledigte Sätze', () => {
@@ -147,7 +168,18 @@ test('applySetLogs: markiert gespeicherte Sätze, lässt andere Übungen', () =>
   assert.equal(applySetLogs(exs, undefined)[0], exs[0]);
 });
 
-test('allDoneLogs: alle Schlüssel + alle Satzindizes', () => {
-  const exs = [makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] })];
-  assert.deepEqual(allDoneLogs(exs), { doneExerciseIds: ['a'], setLogs: { a: [0, 1] } });
+test('toggleAll: hakt alle Sätze ab, nochmal = zurück, andere Übungen unberührt', () => {
+  const ex = makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] });
+  const on = toggleAll(ex);
+  assert.deepEqual(on.sets.map((s) => s.done), [true, true]);
+  assert.deepEqual(toggleAll(on).sets.map((s) => s.done), [false, false]);
+  assert.deepEqual(toggleAll(toggleSet(ex, 0)).sets.map((s) => s.done), [true, true]);
+});
+
+test('Teilweise gemacht: nicht gemachte Übung bleibt aus Abschluss und Session', () => {
+  const a = toggleAll(makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 5, weight: 10 }] }));
+  const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5, weight: 10 }] });
+  assert.deepEqual(doneExerciseKeys([a, b]), ['a']);
+  assert.deepEqual(setLogsOf([a, b]), { a: [0] });
+  assert.deepEqual(mergeIntoSession({}, [a, b]).exercises.map((e) => e.id), ['a']);
 });

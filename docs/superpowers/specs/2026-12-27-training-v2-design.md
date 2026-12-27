@@ -34,9 +34,13 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 ## Entscheidungen (Claude, nicht vom Owner)
 - Eigene Suche auf `searchExercises` statt `ExerciseSearchOverlay` (Tailwind-Theme-Variablen
   würden `tokens.css` überschreiben).
-- Plan-Einheit speichert Abschluss (`completions`, Coach-Signal) und eine Session
-  (`sessions/{date}__v2plan`, Logbuch + Vorwerte). "Nur erledigt" schreibt nur den Abschluss.
-- Freie Einheit: `sessions/{date}__v2free`, pro Tag ein Dokument, wird fortgesetzt.
+- Egal woher die Einheit stammt (Plan oder frei): dieselben Übungen im Standardformat des
+  Session-Tabs, zusammengeführt in die kanonische Tages-Session (`sessions/{date}`).
+  Gleiche Übung wird ersetzt, neue angehängt, Fremdfelder bleiben. Keine eigenen Session-IDs.
+- Plan-Einheit schreibt zusätzlich den Abschluss (`completions`, Coach-Signal) — nur mit dem,
+  was wirklich gemacht wurde. Kein Pauschal-Abhaken der Einheit: nicht gemachte Übungen bleiben
+  offen und tauchen weder im Abschluss noch im Logbuch auf. "Übung erledigt" pro Übung ersetzt
+  den Pauschal-Kurzweg.
 - Steigerung: alle Sätze am oberen Rep-Ziel → +2,5 kg; sonst Wiederholung +1.
 - Umschalter ohne Auto-Redirect (alte Lesezeichen/PWAs unberührt).
 

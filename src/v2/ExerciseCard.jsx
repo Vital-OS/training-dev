@@ -1,4 +1,4 @@
-import { addSet, removeLastSet, toggleSet, updateSet, adoptLast, applyHint, isExerciseDone, lastLabel, progressionHint } from './logic.js';
+import { toggleAll, addSet, removeLastSet, toggleSet, updateSet, adoptLast, applyHint, isExerciseDone, lastLabel, progressionHint } from './logic.js';
 
 // Eine Übung: Vorwert-Zeile, Satz-Zeilen (Wdh. | kg | ✓), Steigerungs-Chip.
 // Smart = ein Tipp: "Wie letztes Mal" übernimmt, der Chip schlägt die Steigerung vor.
@@ -33,6 +33,7 @@ export default function ExerciseCard({ ex, last = [], target = null, onChange })
         </div>
       ))}
       <div className="v2-set-actions">
+        <button type="button" className="v2-link" onClick={() => onChange(toggleAll(ex))}>{done ? 'Zurücknehmen' : 'Übung erledigt'}</button>
         <button type="button" className="v2-link" onClick={() => onChange(addSet(ex))}>+ Satz</button>
         {ex.sets.length > 1 ? <button type="button" className="v2-link" onClick={() => onChange(removeLastSet(ex))}>− Satz</button> : null}
       </div>

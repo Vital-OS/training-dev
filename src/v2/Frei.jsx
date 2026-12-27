@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
-import { DEMO, lastSetsFor, loadSessionDoc, saveSessionDoc, warmLog } from './api.js';
+import { DEMO, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { localDay } from '../../app/js/schedule.js';
-import { makeFreeExercise, exercisesFromSession, buildSessionDoc, doneSetCount, volumeOf } from './logic.js';
+import { makeFreeExercise, doneSetCount, volumeOf } from './logic.js';
 
 // Frei loggen: Übung suchen → Sätze (vorbelegt mit dem letzten Mal) → speichern.
 // Pro Tag ein Dokument (sessions/{date}__v2free): wird beim Wiederöffnen fortgesetzt.
@@ -23,8 +23,7 @@ export default function Frei({ user }) {
     let alive = true;
     (async () => {
       const saved = readDraft(draftKey);
-      let exs = saved?.exercises ?? [];
-      if (!exs.length) { try { exs = exercisesFromSession(await loadSessionDoc(user.uid, today, 'v2free') ?? {}); } catch { /* offline: leer starten */ } }
+      const exs = saved?.exercises ?? [];
       if (!alive) return;
       setExercises(exs); setReady(true);
       const found = {};
@@ -50,7 +49,7 @@ export default function Frei({ user }) {
   async function save() {
     setBusy(true); setMsg(null);
     try {
-      await saveSessionDoc(today, buildSessionDoc({ label: 'Freies Training', exercises, startedAt: startedAt.current }), 'v2free');
+      await saveIntoDaySession(today, exercises, { label: 'Freies Training', startedAt: startedAt.current });
       clearDraft(draftKey);
       setMsg(`Gespeichert · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}${volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}`);
     } catch { setMsg('Speichern hat nicht geklappt. Dein Entwurf bleibt auf dem Gerät — versuch es gleich noch einmal.'); }

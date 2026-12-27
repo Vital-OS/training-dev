@@ -2,6 +2,7 @@
 // gleiche Verträge, keine neuen Collections). Logbuch/Suche/Vorwerte: die schweren Module aus
 // src/lib laden erst bei Bedarf (dynamischer Import → eigener Chunk, Heute startet schnell).
 import * as plan from '../../app/js/data.js';
+import { mergeIntoSession } from './logic.js';
 import { demoUser, demoPlan, demoCompletions } from '../../app/js/demo.js';
 
 const PROD_TARGET = /(^|\.)web\.app$/.test(location.hostname) || /(^|\.)firebaseapp\.com$/.test(location.hostname);
@@ -70,13 +71,6 @@ export async function recentExercises(uid) {
   } catch { return []; }
 }
 
-export async function loadSessionDoc(uid, date, id) {
-  if (DEMO) return null;
-  const snap = await getDoc(doc(db, 'fitness', uid, 'sessions', `${date}__${id}`));
-  const data = snap.exists() ? snap.data() : null;
-  return data?.exercises?.length ? data : null;
-}
-
 // ── Schwere Pfade (Logbuch-Schreiben, Katalog-Suche) — erst bei Bedarf geladen ──
 // sessions.js zieht den Katalog-Chunk (~3,5 MB) statisch mit. Darum: nur Speichern und Suche.
 let sessionsMod = null;
@@ -84,11 +78,14 @@ export const warmLog = () => (sessionsMod ??= import('../lib/db/firestore/sessio
 let kbMod = null;
 const loadKb = () => (kbMod ??= import('../lib/db/firestore/kb.js'));
 
-export async function saveSessionDoc(date, docData, id) {
+// Egal ob Plan oder frei: dieselben Übungen im selben Format in dieselbe Tages-Session
+// (kanonisches Dokument `date`, wie der Session-Tab sie liest) — mit dem Vorhandenen zusammengeführt.
+export async function saveIntoDaySession(date, drafts, meta) {
   if (DEMO) return { ok: true, demo: true };
   const sessions = await warmLog();
+  const existing = await sessions.getSession(date, null);
   recent = { uid: null, promise: null }; // nächste Vorwert-Abfrage sieht den neuen Stand
-  return sessions.saveSession(date, docData, id);
+  return sessions.saveSession(date, mergeIntoSession(existing, drafts, meta), null);
 }
 
 export async function searchCatalog(queryText) {

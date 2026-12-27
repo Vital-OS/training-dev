@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
-import { DEMO, loadToday, saveDay, saveSessionDoc, lastSetsFor, warmLog } from './api.js';
+import { DEMO, loadToday, saveDay, saveIntoDaySession, lastSetsFor, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { headDate, localDay, todaySession, versionOf } from '../../app/js/schedule.js';
 import {
-  makeExercise, fillBlanks, applySetLogs, setLogsOf, doneExerciseKeys, allDoneLogs,
-  progressOf, buildSessionDoc, doneSetCount, volumeOf,
+  makeExercise, fillBlanks, applySetLogs, setLogsOf, doneExerciseKeys,
+  progressOf, doneSetCount, volumeOf, isExerciseDone,
 } from './logic.js';
 
 const exTarget = (planEx) => planEx?.templateSets?.[0]?.reps ?? planEx?.target_reps ?? null;
@@ -78,7 +78,7 @@ export default function Heute({ user, goFrei }) {
       await saveDay(user.uid, data.plan.id, routine, today, logs.doneExerciseIds, logs.setLogs);
       let sessionOk = true;
       if (withSession) {
-        try { await saveSessionDoc(today, buildSessionDoc({ label: routine.label ?? routine.name ?? '', exercises, startedAt: startedAt.current }), 'v2plan'); }
+        try { await saveIntoDaySession(today, exercises, { label: routine.label ?? routine.name ?? '', startedAt: startedAt.current }); }
         catch { sessionOk = false; }
       }
       clearDraft(draftKey);
@@ -89,7 +89,6 @@ export default function Heute({ user, goFrei }) {
     setBusy(false);
   }
   const finish = () => persist({ doneExerciseIds: doneExerciseKeys(exercises), setLogs: setLogsOf(exercises) }, true);
-  const markAll = () => persist(allDoneLogs(exercises), false);
 
   if (data.status === 'loading') return <main className="sup-screen"><div className="sup-hero sup-hero--mid"><p className="sup-boot-msg">Plan wird geladen…</p></div></main>;
   if (data.status === 'error') return (
@@ -122,7 +121,7 @@ export default function Heute({ user, goFrei }) {
       </div>
       {done ? (
         <div className="sup-note-card sup-note-card--done sup-head--mb">
-          <span className="sup-tag sup-tag-done">Erledigt — gut gemacht.</span>
+          <span className="sup-tag sup-tag-done">{prog.done === prog.total ? 'Erledigt — gut gemacht.' : `${prog.done} von ${prog.total} Übungen gemacht`}</span>
           <p className="v2-done-line">{sets ? `${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : 'Einheit abgehakt'}{volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}</p>
           <button className="sup-btn sup-btn-secondary sup-btn-full" onClick={goFrei}>Noch etwas loggen</button>
         </div>
@@ -133,7 +132,14 @@ export default function Heute({ user, goFrei }) {
         </div>
       )}
       <div className="list">
-        {exercises.map((ex, i) => (
+        {done ? exercises.map((ex) => (
+          <div className="v2-sum" key={ex.key}>
+            <span className="v2-sum-name">{ex.name}</span>
+            <span className={`sup-tag${isExerciseDone(ex) ? ' sup-tag-done' : ''}`}>
+              {isExerciseDone(ex) ? 'gemacht' : doneSetCount(ex) ? `${doneSetCount(ex)}/${ex.sets.length} Sätze` : 'nicht gemacht'}
+            </span>
+          </div>
+        )) : exercises.map((ex, i) => (
           <ExerciseCard key={ex.key} ex={ex} last={lasts[ex.key] ?? []} target={exTarget(routine.exercises[i])} onChange={change(i)} />
         ))}
       </div>
@@ -141,7 +147,7 @@ export default function Heute({ user, goFrei }) {
       {!done && (
         <div className="v2-actions">
           <button className="sup-btn sup-btn-primary sup-btn-full" disabled={busy || sets === 0} onClick={finish}>{busy ? 'Speichert …' : `Einheit speichern${sets ? ` · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : ''}`}</button>
-          <button className="v2-link v2-link--center" disabled={busy} onClick={markAll}>Nur als erledigt markieren</button>
+          <p className="v2-hint">Gespeichert wird nur, was du abgehakt hast. Nicht gemachte Übungen bleiben offen.</p>
         </div>
       )}
       {DEMO ? <p className="sup-foot-note">Demo — es wird nichts gespeichert.</p> : null}
