@@ -37,10 +37,10 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 - Egal woher die Übungen stammen (Plan oder frei): dieselben Übungen im Standardformat des
   Session-Tabs, zusammengeführt in die kanonische Tages-Session (`sessions/{date}`).
   Gleiche Übung wird ersetzt, neue angehängt, Fremdfelder bleiben. Keine eigenen Session-IDs.
-- Ein Plantag schreibt zusätzlich den Abschluss (`completions`, Coach-Signal) — nur mit dem,
-  was wirklich gemacht wurde. Kein Pauschal-Abhaken des Plantags: nicht gemachte Übungen bleiben
-  offen und tauchen weder im Abschluss noch im Logbuch auf. "Übung erledigt" pro Übung ersetzt
-  den Pauschal-Kurzweg.
+- Kein Plan-Abschluss (`completions`): Die Tages-Session ist die einzige Wahrheit, egal woher die
+  Übungen stammen. Kein Pauschal-Abhaken: nicht gemachte Übungen bleiben offen und fehlen im
+  Logbuch; "Übung erledigt" gibt es pro Übung. Folge: plan-dev sieht v2-Fortschritt nicht in
+  `completions` (nur v1 schreibt dort) — Coach-Sicht muss aus den Sessions lesen.
 - Steigerung: alle Sätze am oberen Rep-Ziel → +2,5 kg; sonst Wiederholung +1.
 - Umschalter ohne Auto-Redirect (alte Lesezeichen/PWAs unberührt).
 

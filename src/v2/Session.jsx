@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
-import { DEMO, loadToday, loadDaySession, lastSetsFor, saveDay, saveIntoDaySession, warmLog } from './api.js';
+import { DEMO, loadToday, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { headDate, localDay, routinesOf, weekdayIndex } from '../../app/js/schedule.js';
 import {
   makeFreeExercise, addPlanExercises, orderRoutines, fillBlanks, exercisesFromSession,
-  doneSetCount, doneExerciseKeys, setLogsOf, volumeOf, isExerciseDone, progressOf,
+  doneSetCount, volumeOf, isExerciseDone, progressOf,
 } from './logic.js';
 
 // Der Session-Tab v2: ein Bildschirm, die Übungen des Tages. Woher sie kommen (Coach-Plan
@@ -71,27 +71,15 @@ export default function Session({ user }) {
 
   async function save() {
     setBusy(true); setMsg(null);
-    const fromPlan = exercises.filter((e) => e.routineId);
-    const routineId = fromPlan[0]?.routineId ?? null;
-    const label = fromPlan[0]?.routineLabel ?? 'Training';
+    const label = exercises.find((e) => e.routineLabel)?.routineLabel ?? 'Training';
     try {
       await saveIntoDaySession(today, exercises, { label, startedAt: startedAt.current });
     } catch {
       setMsg('Speichern hat nicht geklappt. Dein Entwurf bleibt auf dem Gerät — versuch es gleich noch einmal.');
       setBusy(false); return;
     }
-    let note = '';
-    // Coach-Rückmeldung: Plan-Abschluss nur mit den Übungen, die wirklich gemacht wurden.
-    const routine = routineId && plan ? routinesOf(plan).find((r) => r.id === routineId) : null;
-    if (routine) {
-      const group = fromPlan.filter((e) => e.routineId === routineId);
-      if (group.some((e) => doneSetCount(e) > 0)) {
-        try { await saveDay(user.uid, plan.id, routine, today, doneExerciseKeys(group), setLogsOf(group)); }
-        catch { note = ' Dein Coach hat die Rückmeldung noch nicht bekommen.'; }
-      }
-    }
     clearDraft(draftKey);
-    setMsg(`Gespeichert · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}${volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}.${note}`);
+    setMsg(`Gespeichert · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}${volumeOf(exercises) ? ` · ${Math.round(volumeOf(exercises))} kg bewegt` : ''}.`);
     setBusy(false);
   }
 
