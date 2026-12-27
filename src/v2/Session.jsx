@@ -3,7 +3,7 @@ import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
 import { DEMO, loadPlan, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
-import { headDate, localDay, routinesOf, weekdayIndex } from '../../app/js/schedule.js';
+import { headDate, localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
 import {
   makeFreeExercise, addPlanExercises, orderRoutines, fillBlanks, exercisesFromSession,
   doneSetCount, volumeOf, isExerciseDone, progressOf,
@@ -85,6 +85,12 @@ export default function Session({ user }) {
 
   const routines = plan ? orderRoutines(routinesOf(plan), weekdayIndex()) : [];
   const empty = ready && exercises.length === 0;
+  // Was der Plan für heute vorsieht (Planung). Ohne Wochentage: der nächste Plantag der Reihe nach.
+  const next = plan ? todaySession(plan, []) : null;
+  const suggest = next?.routine ? {
+    routine: next.routine,
+    kicker: next.state === 'rest' ? `Als Nächstes im Plan · ${weekdayFull(next.weekday)}` : next.rotation ? 'Nächster im Plan' : 'Heute laut Plan',
+  } : null;
   return (
     <main className="sup-screen v2-screen" id="main" tabIndex={-1}>
       <div className="sup-head sup-head--mb"><div><div className="sup-kicker">{headDate()}</div><h1 className="sup-title">Training</h1></div></div>
@@ -97,9 +103,21 @@ export default function Session({ user }) {
       {!ready ? <p className="sup-boot-msg v2-center">Lädt …</p> : null}
       {empty ? (
         <div className="v2-empty">
-          <p>Was trainierst du heute?</p>
-          {routines.length ? <button className="sup-btn sup-btn-primary sup-btn-full" onClick={() => setSheet('plan')}>Plan übernehmen</button> : null}
-          <button className={`sup-btn sup-btn-${routines.length ? 'secondary' : 'primary'} sup-btn-full`} onClick={() => setSheet('search')}>+ Übung</button>
+          {suggest ? (
+            <section className="v2-suggest" aria-label="Plan">
+              <div className="sup-kicker">{suggest.kicker}{plan?.name ? ` · ${plan.name}` : ''}</div>
+              <h2 className="v2-suggest-title">{suggest.routine.label ?? suggest.routine.name ?? 'Plan'}</h2>
+              <ul className="v2-suggest-list">
+                {(suggest.routine.exercises ?? []).map((p) => (
+                  <li key={p.id ?? p.name}><span>{p.name}</span><span className="v2-plan">{setsSummary(p)}</span></li>
+                ))}
+              </ul>
+              {plan?.description ? <details className="v2-coachnote"><summary>Hinweis von deinem Coach</summary><p>{plan.description}</p></details> : null}
+              <button className="sup-btn sup-btn-primary sup-btn-full" onClick={() => takePlan(suggest.routine)}>Übernehmen und loggen</button>
+              {routines.length > 1 ? <button type="button" className="v2-link v2-link--center" onClick={() => setSheet('plan')}>Anderer Plantag</button> : null}
+            </section>
+          ) : <p>Was trainierst du heute?</p>}
+          <button className={`sup-btn sup-btn-${suggest ? 'secondary' : 'primary'} sup-btn-full`} onClick={() => setSheet('search')}>Etwas anderes loggen · + Übung</button>
         </div>
       ) : null}
       <div className="list">

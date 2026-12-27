@@ -1,5 +1,7 @@
 // Pure v2-Logik — frei von Firebase/React, testbar ohne Netz (logic.test.mjs).
 
+import { setsSummary } from '../../app/js/schedule.js';
+
 const blank = (v) => v === null || v === undefined || v === '';
 
 export const num = (v) => {
@@ -46,6 +48,7 @@ export function makeExercise(planEx = {}, lastSets = [], from = null) {
     id: planEx.exercise_id ?? planEx.id ?? null,
     name: planEx.name ?? 'Übung',
     note: planEx.note ?? '',
+    planned: setsSummary(planEx),
     source: 'plan',
     routineLabel: from?.label ?? from?.name ?? '',
     sets: tpl.map((t, i) => planSet(t, lastSets[i] ?? lastSets[lastSets.length - 1] ?? null)),

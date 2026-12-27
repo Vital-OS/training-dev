@@ -12,6 +12,7 @@ export default function ExerciseCard({ ex, last = [], target = null, onChange })
         <h3 className="v2-ex-name">{ex.name}</h3>
         {done && <span className="sup-tag sup-tag-done">erledigt</span>}
       </header>
+      {ex.planned ? <p className="v2-plan">Plan: {ex.planned}</p> : null}
       {ex.note ? <p className="v2-ex-note">{ex.note}</p> : null}
       {label ? (
         <div className="v2-smart">

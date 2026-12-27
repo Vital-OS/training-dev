@@ -48,3 +48,17 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 ## Offen für spätere Runden
 Wochenplan-Tab in v2, Übungs-Detail/Anatomie, Pausen-Timer, Verlauf in v2,
 Demo-Einstieg.
+
+## Weg zu v2 (Owner-Vorgabe: klein und schrittweise)
+Der Stand vom 2026-12-27 ist **v1.1**. Danach zehn kleine Verbesserungen (je ein Commit mit Tag
+`training-v1.N`), erst dann heißt es v2. Reihenfolge ist Claudes Vorschlag und darf umgestellt werden:
+1. v1.2 Zeit-Übungen (Plank "45 Sek.") mit eigenem Sekunden-Feld
+2. v1.3 Datum wählen: gestern/nachträglich loggen
+3. v1.4 Pausen-Timer nach jedem ✓
+4. v1.5 Anstrengung (1–10) beim Speichern, optional
+5. v1.6 Notiz zur Session
+6. v1.7 Verlauf je Übung (die letzten Male) im Aufklapper
+7. v1.8 Ganzer Plan lesen als Blatt (nur Ansicht, keine zweite Seite)
+8. v1.9 Erster Start: kurze Einführung + Installieren-Hinweis
+9. v1.10 Sync-Zustand sichtbar (gespeichert / wartet auf Netz) + Entwurf-Hinweis
+10. v2 Feinschliff, echter Test am Handy mit `vt-e2e-test`, Namen ohne "v1.x"
