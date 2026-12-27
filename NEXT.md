@@ -18,3 +18,15 @@
 6. **Root-Lockfile nicht committet:** `~/.local/vitalos/pnpm-lock.yaml`
    (vite 8.4.0 für training) liegt als lokale Änderung im Vitalos-Root; dort
    committen, wenn der Root-Stand sauber ist (Hooks stagen Submodul-Pointer mit).
+7. **Kurswechsel v2 (Owner 2026-12-27):** v2 = Fusion Plan-App + Session-Tab
+   (Neuklienten-Onboarding, Pläne zum Loggen präsentieren), nicht der
+   `src/v2`-Neubau. Roadmap v1.6–v1.10 (Punkt 3) ist gestoppt; vieles davon
+   (Notiz, Verlauf je Übung, Sync-Badge) kann der Session-Tab schon.
+   Offen: Owner-Go und Zuschnitt der Fusion. Aufräumen: Link „Neu: v2" in
+   `src/session.jsx` und `app/js/main.js` sowie `src/v2` entfernen.
+8. **Zeit-Sätze ungeprüft:** Stoppuhr/Pausen-Timer nur in Wegwerf-Testseite
+   geprüft; Speichern von `duration` in Firestore und Handytest im echten
+   Session-Tab stehen aus.
+9. **plan-dev:** `sessionDraft.js` setzt dort noch kein `trackingType`, daher
+   bekommen Zeit-Übungen aus dem Plan in fitness-dev das Sekundenfeld nicht
+   automatisch.
