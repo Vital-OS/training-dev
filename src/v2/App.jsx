@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import Heute from './Heute.jsx';
-import Frei from './Frei.jsx';
+import Session from './Session.jsx';
 import Mehr from './Mehr.jsx';
 import { onAuth, signIn } from './api.js';
 
-const TABS = [['heute', 'Heute'], ['frei', 'Frei'], ['mehr', 'Mehr']];
-const fromHash = () => { const h = location.hash.replace('#', ''); return TABS.some(([id]) => id === h) ? h : 'heute'; };
+const TABS = [['session', 'Session'], ['mehr', 'Mehr']];
+const fromHash = () => { const h = location.hash.replace('#', ''); return TABS.some(([id]) => id === h) ? h : 'session'; };
 
 export default function App() {
   const [user, setUser] = useState(undefined);
@@ -36,13 +35,12 @@ export default function App() {
   return (
     <>
       {offline ? <div className="sup-banner" role="status">Offline — Änderungen werden später gespeichert</div> : null}
-      {tab === 'heute' && <Heute user={user} goFrei={() => go('frei')} />}
-      {tab === 'frei' && <Frei user={user} />}
+      {tab === 'session' && <Session user={user} />}
       {tab === 'mehr' && <Mehr user={user} />}
       <nav className="tabs v2-tabs" aria-label="Hauptnavigation">
-        {TABS.map(([id, label]) => (
-          <button key={id} className="tab" aria-current={tab === id ? 'page' : 'false'} onClick={() => go(id)}><span>{label}</span></button>
-        ))}
+        <button className="tab" aria-current={tab === 'session' ? 'page' : 'false'} onClick={() => go('session')}><span>Session</span></button>
+        <a className="tab" href="../session.html#session/logbuch"><span>Logbuch</span></a>
+        <button className="tab" aria-current={tab === 'mehr' ? 'page' : 'false'} onClick={() => go('mehr')}><span>Mehr</span></button>
       </nav>
     </>
   );

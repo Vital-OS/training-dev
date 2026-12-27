@@ -71,6 +71,13 @@ export async function recentExercises(uid) {
   } catch { return []; }
 }
 
+export async function loadDaySession(uid, date) {
+  if (DEMO) return null;
+  const snap = await getDoc(doc(db, 'fitness', uid, 'sessions', date));
+  const data = snap.exists() ? snap.data() : null;
+  return data?.exercises?.length ? data : null;
+}
+
 // ── Schwere Pfade (Logbuch-Schreiben, Katalog-Suche) — erst bei Bedarf geladen ──
 // sessions.js zieht den Katalog-Chunk (~3,5 MB) statisch mit. Darum: nur Speichern und Suche.
 let sessionsMod = null;

@@ -4,7 +4,7 @@ import {
   num, topReps, makeExercise, makeFreeExercise, addSet, removeLastSet, toggleSet, adoptLast,
   lastLabel, progressionHint, doneExerciseKeys, applyHint, isExerciseDone, progressOf, setLogsOf,
   toSessionExercises, mergeIntoSession, volumeOf,
-  fillBlanks, applySetLogs, toggleAll,
+  fillBlanks, applySetLogs, toggleAll, exercisesFromSession, addPlanExercises, orderRoutines,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -182,4 +182,29 @@ test('Teilweise gemacht: nicht gemachte Übung bleibt aus Abschluss und Session'
   assert.deepEqual(doneExerciseKeys([a, b]), ['a']);
   assert.deepEqual(setLogsOf([a, b]), { a: [0] });
   assert.deepEqual(mergeIntoSession({}, [a, b]).exercises.map((e) => e.id), ['a']);
+});
+
+test('exercisesFromSession: Roundtrip über mergeIntoSession, Sätze gelten als erledigt', () => {
+  let a = makeFreeExercise({ id: 'a', name: 'A' }, [{ reps: 8, weight: 50 }]);
+  a = toggleSet(a, 0);
+  const back = exercisesFromSession(mergeIntoSession({}, [a]));
+  assert.equal(back[0].sets[0].reps, '8');
+  assert.equal(back[0].sets[0].done, true);
+  assert.equal(back[0].name, 'A');
+});
+
+test('addPlanExercises: hängt Plan-Übungen an, Vorhandenes bleibt, Tag wird gemerkt', () => {
+  const routine = { id: 'r1', label: 'Tag 1', exercises: [{ id: 'a', name: 'A', templateSets: [{ reps: 5 }] }, { id: 'b', name: 'B' }] };
+  const mine = toggleAll(makeFreeExercise({ id: 'a', name: 'A' }, [{ reps: 9, weight: 1 }]));
+  const out = addPlanExercises([mine], routine);
+  assert.deepEqual(out.map((e) => e.key), ['a', 'b']);
+  assert.equal(out[0], mine);
+  assert.equal(out[1].routineId, 'r1');
+  assert.equal(out[1].routineLabel, 'Tag 1');
+});
+
+test('orderRoutines: Wochentags-Treffer zuerst, sonst Reihenfolge', () => {
+  const rs = [{ id: 'a', weekdays: [0] }, { id: 'b', weekdays: [2] }, { id: 'c' }];
+  assert.deepEqual(orderRoutines(rs, 2).map((r) => r.id), ['b', 'a', 'c']);
+  assert.deepEqual(orderRoutines(rs, 5).map((r) => r.id), ['a', 'b', 'c']);
 });

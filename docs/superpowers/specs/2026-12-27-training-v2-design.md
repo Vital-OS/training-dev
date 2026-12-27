@@ -8,9 +8,9 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 `session.html`, Freeze unter `/v1/`) bleibt unverändert und ist "v1".
 
 ## Ziele
-- Heute: der Plantag des Coaches mit editierbarem Satz-Grid, Vorwerte vorbelegt, ein Tipp pro Satz.
-- Kurzweg "Nur als erledigt markieren" (kein Satz-Tracking nötig).
-- Frei loggen: Übung suchen, Sätze erfassen, speichern.
+- Ein Session-Screen für den Tag: Übungen aus dem Coach-Plan ("Plan übernehmen") oder per Suche,
+  editierbares Satz-Grid, Vorwerte vorbelegt, ein Tipp pro Satz. Woher eine Übung kommt, ist egal.
+- Kurzweg "Übung erledigt" pro Übung (kein Satz-Tracking nötig), nie pauschal für alles.
 - Smart: "Letztes Mal" je Übung, "Wie letztes Mal übernehmen", Steigerungsvorschlag.
 - In-App-Umschalter v1 ↔ v2, Wahl wird gemerkt, kein Zwangs-Redirect.
 

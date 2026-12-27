@@ -34,7 +34,7 @@ function planSet(t = {}, last = null) {
 }
 
 // Übung aus dem Plan → Draft mit Sätzen. lastSets = Sätze vom letzten Mal.
-export function makeExercise(planEx = {}, lastSets = []) {
+export function makeExercise(planEx = {}, lastSets = [], from = null) {
   const tpl = Array.isArray(planEx.templateSets) && planEx.templateSets.length
     ? planEx.templateSets
     : Array.from({ length: Math.max(1, Number(planEx.target_sets ?? planEx.targetSets) || 3) }, () => ({
@@ -47,6 +47,8 @@ export function makeExercise(planEx = {}, lastSets = []) {
     name: planEx.name ?? 'Übung',
     note: planEx.note ?? '',
     source: 'plan',
+    routineId: from?.id ?? null,
+    routineLabel: from?.label ?? from?.name ?? '',
     sets: tpl.map((t, i) => planSet(t, lastSets[i] ?? lastSets[lastSets.length - 1] ?? null)),
   };
 }
@@ -213,4 +215,40 @@ export function applySetLogs(exs, setLogs = {}) {
     const idx = Array.isArray(setLogs?.[ex.key]) ? setLogs[ex.key] : [];
     return idx.length ? { ...ex, sets: ex.sets.map((s, i) => ({ ...s, done: idx.includes(i) || s.done })) } : ex;
   });
+}
+
+// Gespeicherte Tages-Session wieder als Draft-Übungen (Session öffnen = sehen, was schon geloggt ist).
+export function exercisesFromSession(session = {}) {
+  return (session.exercises ?? []).map((ex) => ({
+    key: String(ex.id ?? ex.exercise_id ?? ex.name),
+    id: ex.id ?? ex.exercise_id ?? null,
+    name: ex.name ?? 'Übung',
+    note: ex.note ?? '',
+    source: ex.source ?? 'unknown',
+    primaryMuscles: ex.primaryMuscles ?? [],
+    secondaryMuscles: ex.secondaryMuscles ?? [],
+    stabilizers: ex.stabilizers ?? [],
+    sets: (ex.setsArray ?? ex.sets ?? []).map((s) => ({
+      reps: blank(s.reps) ? '' : String(s.reps),
+      weight: blank(s.weight) ? '' : String(s.weight),
+      setType: s.setType || 'normal',
+      done: true,
+      target: '',
+    })),
+  }));
+}
+
+// Plan-Übungen zur Auswahl hinzufügen — Vorhandenes (gleicher Schlüssel) bleibt unberührt.
+export function addPlanExercises(current = [], routine = {}) {
+  const have = new Set(current.map((e) => e.key));
+  const fresh = (routine.exercises ?? [])
+    .map((p) => makeExercise(p, [], routine))
+    .filter((e) => !have.has(e.key));
+  return [...current, ...fresh];
+}
+
+// Plan-Tage: der zum Wochentag passende zuerst (0 = Montag), Rest in Planreihenfolge.
+export function orderRoutines(routines = [], weekday = 0) {
+  const hit = (r) => (Array.isArray(r.weekdays) && r.weekdays.includes(weekday) ? 0 : 1);
+  return [...routines].sort((a, b) => hit(a) - hit(b));
 }

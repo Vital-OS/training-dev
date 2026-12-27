@@ -1,6 +1,5 @@
 /* v2 — ergänzt das Design-Kit (tokens.css/kit.css), keine eigenen Rohwerte. */
 .v2-screen { padding-bottom: calc(160px + var(--safe-b)); }
-.v2-tabs { grid-template-columns: repeat(3, 1fr); }
 .v2-left { text-align: left; margin: 0 0 var(--sp-4); }
 
 .v2-ex { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-4); }
@@ -45,3 +44,9 @@
 .v2-sum { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-3) var(--sp-4); }
 .v2-sum-name { font-size: var(--fs-500); font-weight: 600; }
 .v2-hint { font-size: var(--fs-300); color: var(--muted); text-align: center; margin: 0; }
+.v2-empty { display: grid; gap: var(--sp-3); text-align: center; padding-top: var(--sp-5); }
+.v2-empty p { color: var(--muted); margin: 0 0 var(--sp-2); font-size: var(--fs-500); }
+.v2-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-top: var(--sp-4); }
+.v2-center { text-align: center; }
+.v2-sheet-h { font-size: var(--fs-600); margin: 0; flex: 1; align-self: center; }
+.v2-search-list > * { flex: none; }
