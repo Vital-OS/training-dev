@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
+import { createRestTimer, formatClock, formatElapsed, primeAudio, signal } from './clock.js';
+import { useNow } from './useNow.js';
 import { DEMO, loadPlan, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
@@ -23,6 +25,17 @@ export default function Session({ user }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const startedAt = useRef(Date.now());
+  // Pausen-Timer: startet nach jedem abgehakten Satz (Uhr-Mechanik aus dem 6pack-Runner, siehe clock.js).
+  const [rest, setRest] = useState(null);
+  const restRef = useRef(null);
+  restRef.current = rest;
+  useNow(!!rest);
+  useEffect(() => () => restRef.current?.stop(), []);
+  function startRest(seconds) {
+    primeAudio(); rest?.stop();
+    setRest(createRestTimer(seconds, { onRestEnd: signal }));
+  }
+  const stopRest = () => { rest?.stop(); setRest(null); };
 
   // Öffnen: lokaler Entwurf gewinnt, sonst was heute schon gespeichert ist. Plan leise dazuladen.
   useEffect(() => {
@@ -45,7 +58,7 @@ export default function Session({ user }) {
   // Tag wechseln: Entwurf des alten Tages liegt schon lokal; neuer Tag lädt Entwurf oder Gespeichertes.
   function goTo(next) {
     if (!next || next > today || next === date) return;
-    setReady(false); setExercises([]); setLasts({}); setMsg(null); setSheet(null);
+    stopRest(); setReady(false); setExercises([]); setLasts({}); setMsg(null); setSheet(null);
     setDate(next);
   }
 
@@ -140,7 +153,7 @@ export default function Session({ user }) {
       <div className="list">
         {exercises.map((ex, i) => (
           <div key={ex.key}>
-            <ExerciseCard ex={ex} last={lasts[ex.key] ?? []} onChange={change(i)} />
+            <ExerciseCard ex={ex} last={lasts[ex.key] ?? []} onChange={change(i)} onSetDone={(time) => startRest(time ? 60 : 90)} />
             {!isExerciseDone(ex) && doneSetCount(ex) === 0 ? <button type="button" className="v2-link v2-link--center" onClick={() => remove(i)}>Übung entfernen</button> : null}
           </div>
         ))}
@@ -154,6 +167,14 @@ export default function Session({ user }) {
       {msg ? <p className={msg.startsWith('Gespeichert') ? 'v2-ok' : 'sup-error-line'} role="status">{msg}</p> : null}
       {exercises.length ? (
         <div className="v2-actions">
+          {rest ? (() => { const st = rest.state(); return (
+            <div className={`v2-rest${st.ended ? ' is-over' : ''}`} role="timer" aria-live="off">
+              <span className="v2-rest-label">{st.ended ? 'Weiter geht’s' : 'Pause'}</span>
+              <strong className="v2-rest-time">{st.ended ? `+${formatElapsed(st.over)}` : formatClock(st.left)}</strong>
+              <button type="button" className="v2-chip" onClick={() => rest.add(30000)}>+30 s</button>
+              <button type="button" className="v2-chip" onClick={stopRest}>{st.ended ? 'Weiter' : 'Überspringen'}</button>
+            </div>
+          ); })() : null}
           <button className="sup-btn sup-btn-primary sup-btn-full" disabled={busy || sets === 0} onClick={save}>{busy ? 'Speichert …' : `Speichern${sets ? ` · ${sets} ${sets === 1 ? 'Satz' : 'Sätze'}` : ''}`}</button>
           <p className="v2-hint">Gespeichert wird nur, was du abgehakt hast.</p>
         </div>
