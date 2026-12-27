@@ -269,3 +269,20 @@ export function orderRoutines(routines = [], weekday = 0) {
   const hit = (r) => (Array.isArray(r.weekdays) && r.weekdays.includes(weekday) ? 0 : 1);
   return [...routines].sort((a, b) => hit(a) - hit(b));
 }
+
+// ── Tageswahl (nachträglich loggen) ──
+// ISO-Tag verschieben; Mittag als Anker, damit Zeitumstellung den Tag nicht kippt.
+export function shiftDay(iso, delta = 0) {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + delta);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const MONTHS = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+export function dayLabel(iso, todayIso) {
+  if (iso === todayIso) return 'Heute';
+  if (iso === shiftDay(todayIso, -1)) return 'Gestern';
+  const d = new Date(`${iso}T12:00:00`);
+  return `${DAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+}

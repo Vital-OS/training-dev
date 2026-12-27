@@ -3,17 +3,18 @@ import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
 import { DEMO, loadPlan, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
-import { headDate, localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
+import { localDay, routinesOf, weekdayIndex, weekdayFull, todaySession, setsSummary } from '../../app/js/schedule.js';
 import {
   makeFreeExercise, addPlanExercises, orderRoutines, fillBlanks, exercisesFromSession,
-  doneSetCount, volumeOf, isExerciseDone, progressOf,
+  doneSetCount, volumeOf, isExerciseDone, progressOf, shiftDay, dayLabel,
 } from './logic.js';
 
 // Der Session-Tab v2: ein Bildschirm, die Übungen des Tages. Woher sie kommen (Coach-Plan
 // oder Suche), ist egal — sie werden gleich dargestellt und gleich gespeichert.
 export default function Session({ user }) {
   const today = localDay();
-  const draftKey = [user.uid, 'session', today];
+  const [date, setDate] = useState(today);
+  const draftKey = [user.uid, 'session', date];
   const [exercises, setExercises] = useState([]);
   const [lasts, setLasts] = useState({});
   const [plan, setPlan] = useState(null);
@@ -27,18 +28,26 @@ export default function Session({ user }) {
   useEffect(() => {
     let alive = true;
     (async () => {
+      startedAt.current = Date.now();
       const draft = readDraft(draftKey);
       let exs = draft?.exercises ?? [];
       if (draft?.startedAt) startedAt.current = draft.startedAt;
-      if (!exs.length) { try { exs = exercisesFromSession((await loadDaySession(user.uid, today)) ?? {}); } catch { /* offline: leer starten */ } }
+      if (!exs.length) { try { exs = exercisesFromSession((await loadDaySession(user.uid, date)) ?? {}); } catch { /* offline: leer starten */ } }
       if (!alive) return;
       setExercises(exs); setReady(true);
       loadPlan(user.uid).then((p) => { if (alive) setPlan(p); }).catch(() => {});
       await loadLasts(exs, () => alive);
     })();
     return () => { alive = false; };
-  }, [user.uid]);
+  }, [user.uid, date]);
   useEffect(() => { if (ready) writeDraft(draftKey, { exercises, startedAt: startedAt.current }); }, [exercises, ready]);
+
+  // Tag wechseln: Entwurf des alten Tages liegt schon lokal; neuer Tag lädt Entwurf oder Gespeichertes.
+  function goTo(next) {
+    if (!next || next > today || next === date) return;
+    setReady(false); setExercises([]); setLasts({}); setMsg(null); setSheet(null);
+    setDate(next);
+  }
 
   async function loadLasts(list, stillAlive = () => true) {
     const found = {};
@@ -73,7 +82,7 @@ export default function Session({ user }) {
     setBusy(true); setMsg(null);
     const label = exercises.find((e) => e.routineLabel)?.routineLabel ?? 'Training';
     try {
-      await saveIntoDaySession(today, exercises, { label, startedAt: startedAt.current });
+      await saveIntoDaySession(date, exercises, { label, startedAt: date === today ? startedAt.current : null });
     } catch {
       setMsg('Speichern hat nicht geklappt. Dein Entwurf bleibt auf dem Gerät — versuch es gleich noch einmal.');
       setBusy(false); return;
@@ -93,7 +102,15 @@ export default function Session({ user }) {
   } : null;
   return (
     <main className="sup-screen v2-screen" id="main" tabIndex={-1}>
-      <div className="sup-head sup-head--mb"><div><div className="sup-kicker">{headDate()}</div><h1 className="sup-title">Training</h1></div></div>
+      <div className="sup-head sup-head--mb"><div><h1 className="sup-title">Training</h1></div></div>
+      <nav className="v2-day" aria-label="Tag wählen">
+        <button type="button" className="v2-day-btn" aria-label="Vorheriger Tag" onClick={() => goTo(shiftDay(date, -1))}>‹</button>
+        <label className="v2-day-label">
+          <span>{dayLabel(date, today)}</span>
+          <input type="date" value={date} max={today} onChange={(e) => goTo(e.target.value)} aria-label="Datum wählen" />
+        </label>
+        <button type="button" className="v2-day-btn" aria-label="Nächster Tag" disabled={date >= today} onClick={() => goTo(shiftDay(date, 1))}>›</button>
+      </nav>
       {exercises.length ? (
         <div className="sup-meter" aria-live="polite">
           <div className="sup-progress"><i style={{ width: `${prog.total ? (prog.done / prog.total) * 100 : 0}%` }} /></div>
@@ -116,7 +133,7 @@ export default function Session({ user }) {
               <button className="sup-btn sup-btn-primary sup-btn-full" onClick={() => takePlan(suggest.routine)}>Übernehmen und loggen</button>
               {routines.length > 1 ? <button type="button" className="v2-link v2-link--center" onClick={() => setSheet('plan')}>Anderer Plantag</button> : null}
             </section>
-          ) : <p>Was trainierst du heute?</p>}
+          ) : <p>{date === today ? 'Was trainierst du heute?' : 'Was hast du an diesem Tag trainiert?'}</p>}
           <button className={`sup-btn sup-btn-${suggest ? 'secondary' : 'primary'} sup-btn-full`} onClick={() => setSheet('search')}>Etwas anderes loggen · + Übung</button>
         </div>
       ) : null}

@@ -5,6 +5,7 @@ import {
   lastLabel, progressionHint, applyHint, isExerciseDone, progressOf,
   toSessionExercises, mergeIntoSession, volumeOf,
   fillBlanks, toggleAll, parseSeconds, exercisesFromSession, addPlanExercises, orderRoutines,
+  shiftDay, dayLabel,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -233,4 +234,20 @@ test('Zeit-Übung: Session-Format mit duration, Roundtrip, Vorwerte', () => {
   assert.equal(fillBlanks(blank, [{ duration: 50 }]).sets[0].duration, '50');
   assert.equal(adoptLast(ex, [{ duration: 55 }]).sets[0].duration, '55');
   assert.equal(addSet(ex).sets[1].duration, '45');
+});
+
+test('shiftDay: über Monats- und Jahresgrenze, Zeitumstellung', () => {
+  assert.equal(shiftDay('2026-12-27', -1), '2026-12-26');
+  assert.equal(shiftDay('2026-01-01', -1), '2025-12-31');
+  assert.equal(shiftDay('2026-12-31', 1), '2027-01-01');
+  assert.equal(shiftDay('2026-03-29', 1), '2026-03-30'); // Zeitumstellung
+  assert.equal(shiftDay('2026-10-25', -1), '2026-10-24');
+  assert.equal(shiftDay('2026-12-27', 0), '2026-12-27');
+});
+
+test('dayLabel: Heute, Gestern, sonst Wochentag und Datum', () => {
+  assert.equal(dayLabel('2026-12-27', '2026-12-27'), 'Heute');
+  assert.equal(dayLabel('2026-12-26', '2026-12-27'), 'Gestern');
+  assert.equal(dayLabel('2026-12-24', '2026-12-27'), 'Do, 24. Dez');
+  assert.equal(dayLabel('2026-03-02', '2026-12-27'), 'Mo, 2. März');
 });
