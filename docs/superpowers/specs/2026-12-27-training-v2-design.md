@@ -55,9 +55,10 @@ Der Stand vom 2026-12-27 ist **v1.1**. Danach zehn kleine Verbesserungen (je ein
 1. v1.2 Zeit-Übungen (Plank "45 Sek.") mit eigenem Sekunden-Feld
 2. v1.3 Datum wählen: gestern/nachträglich loggen
 3. v1.4 Stoppuhr für Zeit-Sätze (Start/Stopp füllt Sekunden) + Pausen-Timer nach jedem ✓.
-   Mechanik (Wanduhr-Anker, Hold-Stoppuhr, Pause mit Überzeit, Signal) aus
-   `6pack-dev/skills/runner/engine.js`/`signals.js` kopieren (mit Quellenvermerk), NICHT das
-   Calisthenics-Skill-Modell (skill/stage/progressions/RPE) übernehmen
+   Mechanik (Wanduhr-Anker, Hold-Stoppuhr, Pause mit Überzeit, Signal) kommt aus
+   `6pack-dev/skills/runner/engine.js`/`signals.js` als **dauerhafter Upstream** (Submodule
+   `upstream/6pack-dev`, gepinnt, wird laufend aktualisiert statt kopiert; Calisthenics wächst weiter).
+   Dünner Adapter in `src/v2/`, NICHT das Skill-Modell (skill/stage/progressions/RPE) übernehmen
 4. v1.5 Anstrengung (1–10) beim Speichern, optional
 5. v1.6 Notiz zur Session
 6. v1.7 Verlauf je Übung (die letzten Male) im Aufklapper

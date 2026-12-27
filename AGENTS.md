@@ -24,5 +24,6 @@ Fitness-App; schreibt in dieselben Daten.
 - Code lesen, nicht Docs glauben — `PRODUCT.md`/`NEXT.md` können veraltet sein.
 - `firebase.config.js` lokal, nie committen (Vorlage `.template`). `RESULTS.md` nie committen.
 - Alte PWA-Installationen müssen weiterlaufen (Pfade, SW-Name `sw.js`, Icons).
+- **Upstream Calisthenics**: `upstream/6pack-dev` (Git-Submodule, gepinnt) ist die dauerhafte Quelle für Stoppuhr/Timer (`skills/runner/engine.js`, `signals.js`). Nie kopieren, nie dort editieren; nur importieren. Aktualisieren: `git submodule update --remote upstream/6pack-dev`, testen, Pointer committen. Nach Clone: `git submodule update --init`. Nur die Uhr-Mechanik nutzen, nicht das Skill-Modell (skill/stage/RPE).
 - Katalog-Chunk (~3,5 MB) nur bei Suche/Speichern laden, nie beim Start von v2.
 - Änderungen unter `src/views/Session`: dortige `AGENTS.md` beachten.

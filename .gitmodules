@@ -1,0 +1,4 @@
+[submodule "upstream/6pack-dev"]
+	path = upstream/6pack-dev
+	url = https://github.com/Vital-OS/6pack-dev.git
+	branch = master
