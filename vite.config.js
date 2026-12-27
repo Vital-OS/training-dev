@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/postcss';
+import { resolveSixpack } from './scripts/resolve-sixpack.mjs';
 
 export default defineConfig({
   base: './',
@@ -10,6 +11,7 @@ export default defineConfig({
     '@db': resolve('src/lib/db/index.firestore.js'),
     '@utils': resolve('src/lib/utils.js'),
     '@cloud/firebase.js': resolve('src/firebase.js'),
+    '@vos-6pack': resolveSixpack(),
   }},
   css: { postcss: { plugins: [tailwind()] } },
   build: {

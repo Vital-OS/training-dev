@@ -5,7 +5,7 @@
 // Das Skill-Modell (skill/stage/progressions/RPE) brauchen wir nicht: die Engine bekommt einen
 // Platzhalter-Skill und genau einen Block. `signals.js` des Upstreams hängt an Capacitor
 // (`nativeReminders.js`) und fehlt hier; das Signal ist darum ein kleiner eigener Piepton.
-import { createRunner } from '../../upstream/6pack-dev/skills/runner/engine.js';
+import { createRunner } from '@vos-6pack/skills/runner/engine.js';
 
 const SKILL = { id: 'training-clock', progressions: [{ id: 'free' }] };
 const clockOpts = (o = {}) => ({
