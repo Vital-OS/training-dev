@@ -37,13 +37,14 @@ Loggen. v2 ersetzt v1 nicht: alles Bestehende (Plan-App unter `/`,
 - Egal woher die Übungen stammen (Plan oder frei): dieselben Übungen im Standardformat des
   Session-Tabs, zusammengeführt in die kanonische Tages-Session (`sessions/{date}`).
   Gleiche Übung wird ersetzt, neue angehängt, Fremdfelder bleiben. Keine eigenen Session-IDs.
-- Die Tages-Session (`fitness/{uid}/sessions/{date}`) ist die einzige Wahrheit; der Coach liest die
-  Sessions. v2 schreibt nichts in `completions` (Altvertrag aus v1/PRODUCT.md, nicht Owner-Modell).
-  Kein Pauschal-Abhaken: nicht gemachte Übungen bleiben offen und fehlen in der Session;
-  "Übung erledigt" gibt es pro Übung.
+- Plan = Planung, Session = was wirklich gemacht wurde. Der Plan ist nur eine Quelle für Übungen
+  ("Plan übernehmen"); gespeichert wird allein die Tages-Session (`fitness/{uid}/sessions/{date}`).
+  Es gibt keinen zweiten Stand (kein `completions`, keine Plan-Abschlüsse). Der Coach schaut sich
+  die Logs des Klienten an.
+- Gespeichert wird nur, was abgehakt ist; "Übung erledigt" gibt es pro Übung, nie pauschal.
 - Steigerung: alle Sätze am oberen Rep-Ziel → +2,5 kg; sonst Wiederholung +1.
 - Umschalter ohne Auto-Redirect (alte Lesezeichen/PWAs unberührt).
 
 ## Offen für spätere Runden
 Wochenplan-Tab in v2, Übungs-Detail/Anatomie, Pausen-Timer, Verlauf in v2,
-Demo-Einstieg, Coach-Sicht auf Signale.
+Demo-Einstieg.

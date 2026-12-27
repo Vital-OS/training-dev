@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   num, topReps, makeExercise, makeFreeExercise, addSet, removeLastSet, toggleSet, adoptLast,
-  lastLabel, progressionHint, doneExerciseKeys, applyHint, isExerciseDone, progressOf, setLogsOf,
+  lastLabel, progressionHint, applyHint, isExerciseDone, progressOf,
   toSessionExercises, mergeIntoSession, volumeOf,
-  fillBlanks, applySetLogs, toggleAll, exercisesFromSession, addPlanExercises, orderRoutines,
+  fillBlanks, toggleAll, exercisesFromSession, addPlanExercises, orderRoutines,
 } from './logic.js';
 
 test('num: Komma, leer, Müll', () => {
@@ -60,7 +60,7 @@ test('Sätze: addSet kopiert letzten Satz, removeLastSet lässt min. 1', () => {
   assert.equal(ex.sets.length, 1);
 });
 
-test('Erledigt: Übung nur wenn alle Sätze, Fortschritt, setLogs', () => {
+test('Erledigt: Übung nur wenn alle Sätze, Fortschritt', () => {
   let a = makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 5 }, { reps: 5 }] });
   const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5 }] });
   a = toggleSet(a, 0);
@@ -68,7 +68,6 @@ test('Erledigt: Übung nur wenn alle Sätze, Fortschritt, setLogs', () => {
   a = toggleSet(a, 1);
   assert.equal(isExerciseDone(a), true);
   assert.deepEqual(progressOf([a, b]), { done: 1, total: 2 });
-  assert.deepEqual(setLogsOf([a, b]), { a: [0, 1] });
   assert.equal(isExerciseDone({ sets: [] }), false);
 });
 
@@ -160,14 +159,6 @@ test('fillBlanks: nur leere Felder, Eingetipptes bleibt', () => {
   assert.equal(fillBlanks(ex, []), ex);
 });
 
-test('applySetLogs: markiert gespeicherte Sätze, lässt andere Übungen', () => {
-  const exs = [makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] }), makeExercise({ id: 'b', name: 'B', templateSets: [{}] })];
-  const out = applySetLogs(exs, { a: [1] });
-  assert.deepEqual(out[0].sets.map((s) => s.done), [false, true]);
-  assert.equal(out[1], exs[1]);
-  assert.equal(applySetLogs(exs, undefined)[0], exs[0]);
-});
-
 test('toggleAll: hakt alle Sätze ab, nochmal = zurück, andere Übungen unberührt', () => {
   const ex = makeExercise({ id: 'a', name: 'A', templateSets: [{}, {}] });
   const on = toggleAll(ex);
@@ -176,11 +167,9 @@ test('toggleAll: hakt alle Sätze ab, nochmal = zurück, andere Übungen unberü
   assert.deepEqual(toggleAll(toggleSet(ex, 0)).sets.map((s) => s.done), [true, true]);
 });
 
-test('Teilweise gemacht: nicht gemachte Übung bleibt aus Abschluss und Session', () => {
+test('Teilweise gemacht: nicht gemachte Übung bleibt aus der Session', () => {
   const a = toggleAll(makeExercise({ id: 'a', name: 'A', templateSets: [{ reps: 5, weight: 10 }] }));
   const b = makeExercise({ id: 'b', name: 'B', templateSets: [{ reps: 5, weight: 10 }] });
-  assert.deepEqual(doneExerciseKeys([a, b]), ['a']);
-  assert.deepEqual(setLogsOf([a, b]), { a: [0] });
   assert.deepEqual(mergeIntoSession({}, [a, b]).exercises.map((e) => e.id), ['a']);
 });
 
@@ -193,13 +182,12 @@ test('exercisesFromSession: Roundtrip über mergeIntoSession, Sätze gelten als 
   assert.equal(back[0].name, 'A');
 });
 
-test('addPlanExercises: hängt Plan-Übungen an, Vorhandenes bleibt, Tag wird gemerkt', () => {
+test('addPlanExercises: hängt Plan-Übungen an, Vorhandenes bleibt', () => {
   const routine = { id: 'r1', label: 'Tag 1', exercises: [{ id: 'a', name: 'A', templateSets: [{ reps: 5 }] }, { id: 'b', name: 'B' }] };
   const mine = toggleAll(makeFreeExercise({ id: 'a', name: 'A' }, [{ reps: 9, weight: 1 }]));
   const out = addPlanExercises([mine], routine);
   assert.deepEqual(out.map((e) => e.key), ['a', 'b']);
   assert.equal(out[0], mine);
-  assert.equal(out[1].routineId, 'r1');
   assert.equal(out[1].routineLabel, 'Tag 1');
 });
 

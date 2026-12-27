@@ -47,7 +47,6 @@ export function makeExercise(planEx = {}, lastSets = [], from = null) {
     name: planEx.name ?? 'Übung',
     note: planEx.note ?? '',
     source: 'plan',
-    routineId: from?.id ?? null,
     routineLabel: from?.label ?? from?.name ?? '',
     sets: tpl.map((t, i) => planSet(t, lastSets[i] ?? lastSets[lastSets.length - 1] ?? null)),
   };
@@ -133,18 +132,7 @@ export function applyHint(ex, hint) {
 
 export const isExerciseDone = (ex) => ex.sets.length > 0 && ex.sets.every((s) => s.done);
 export const doneSetCount = (ex) => ex.sets.filter((s) => s.done).length;
-export const doneExerciseKeys = (exs) => exs.filter(isExerciseDone).map((e) => e.key);
 export const progressOf = (exs) => ({ done: exs.filter(isExerciseDone).length, total: exs.length });
-
-// Abschluss-Doc setLogs: { [exKey]: [satzIndex,…] } — gleicher Vertrag wie v1.
-export function setLogsOf(exs) {
-  const out = {};
-  for (const ex of exs) {
-    const idx = ex.sets.map((s, i) => (s.done ? i : -1)).filter((i) => i >= 0);
-    if (idx.length) out[ex.key] = idx;
-  }
-  return out;
-}
 
 // Nur erledigte Sätze landen im Logbuch. Leere Felder werden nicht erfunden.
 export function toSessionExercises(exs) {
@@ -207,14 +195,6 @@ export function fillBlanks(ex, lastSets = []) {
       };
     }),
   };
-}
-
-// Abgehakte Sätze eines früheren Besuchs am selben Tag wieder anzeigen (setLogs aus dem Abschluss).
-export function applySetLogs(exs, setLogs = {}) {
-  return exs.map((ex) => {
-    const idx = Array.isArray(setLogs?.[ex.key]) ? setLogs[ex.key] : [];
-    return idx.length ? { ...ex, sets: ex.sets.map((s, i) => ({ ...s, done: idx.includes(i) || s.done })) } : ex;
-  });
 }
 
 // Gespeicherte Tages-Session wieder als Draft-Übungen (Session öffnen = sehen, was schon geloggt ist).

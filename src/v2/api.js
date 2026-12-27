@@ -1,9 +1,9 @@
-// v2-Datenzugang. Plan, Abschlüsse, Login: die schlanke Schicht der Plan-App (app/js/data.js,
+// v2-Datenzugang. Plan (nur Quelle für Übungen), Login: die schlanke Schicht der Plan-App (app/js/data.js,
 // gleiche Verträge, keine neuen Collections). Logbuch/Suche/Vorwerte: die schweren Module aus
 // src/lib laden erst bei Bedarf (dynamischer Import → eigener Chunk, Heute startet schnell).
 import * as plan from '../../app/js/data.js';
 import { mergeIntoSession } from './logic.js';
-import { demoUser, demoPlan, demoCompletions } from '../../app/js/demo.js';
+import { demoUser, demoPlan } from '../../app/js/demo.js';
 
 const PROD_TARGET = /(^|\.)web\.app$/.test(location.hostname) || /(^|\.)firebaseapp\.com$/.test(location.hostname);
 export const DEMO = !PROD_TARGET || new URLSearchParams(location.search).has('demo');
@@ -15,14 +15,10 @@ export const onAuth = (fn) => {
 export const signIn = plan.signInGoogle;
 export const signOut = plan.signOutClient;
 
-export async function loadToday(uid) {
-  if (DEMO) return { plan: demoPlan, completions: demoCompletions };
-  const p = await plan.loadPlan(uid);
-  const completions = p ? await plan.loadCompletions(uid, p.id) : [];
-  return { plan: p, completions };
+export async function loadPlan(uid) {
+  return DEMO ? demoPlan : plan.loadPlan(uid);
 }
 
-export const saveDay = (...args) => (DEMO ? Promise.resolve() : plan.saveDay(...args));
 
 // ── Schlanke Lesepfade (nur firebase/firestore, kein Katalog-Chunk) ──
 import { db } from '../../app/js/firebase.js';

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ExerciseCard from './ExerciseCard.jsx';
 import Search from './Search.jsx';
-import { DEMO, loadToday, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
+import { DEMO, loadPlan, loadDaySession, lastSetsFor, saveIntoDaySession, warmLog } from './api.js';
 import { readDraft, writeDraft, clearDraft } from './draft.js';
 import { headDate, localDay, routinesOf, weekdayIndex } from '../../app/js/schedule.js';
 import {
@@ -33,7 +33,7 @@ export default function Session({ user }) {
       if (!exs.length) { try { exs = exercisesFromSession((await loadDaySession(user.uid, today)) ?? {}); } catch { /* offline: leer starten */ } }
       if (!alive) return;
       setExercises(exs); setReady(true);
-      loadToday(user.uid).then(({ plan: p }) => { if (alive) setPlan(p); }).catch(() => {});
+      loadPlan(user.uid).then((p) => { if (alive) setPlan(p); }).catch(() => {});
       await loadLasts(exs, () => alive);
     })();
     return () => { alive = false; };
