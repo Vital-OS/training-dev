@@ -114,7 +114,7 @@ patch('index.html', [
 // Build the logger after the onboarding assets, before stamping the shared worker.
 const { build } = await import('vite')
 await build()
-const sessionFiles = ['session.html', 'v2/index.html', ...readdirSync(resolve(out, 'assets')).map(name => 'assets/' + name)]
+const sessionFiles = ['session.html', ...readdirSync(resolve(out, 'assets')).map(name => 'assets/' + name)]
 patch('sw.js', [
   ['/* SESSION_FILES */ []', JSON.stringify(sessionFiles.map(file => './' + file))],
   ['__BUILD_ID__', stamp],

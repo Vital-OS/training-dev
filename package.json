@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build-miniapp.mjs training",
     "deploy": "node scripts/build-miniapp.mjs training --deploy",
-    "test": "node --import ./scripts/vos-6pack-loader.mjs --test app/tests/*.mjs src/views/Session/*.test.mjs src/v2/*.test.mjs src/lib/clock.test.mjs",
+    "test": "node --import ./scripts/vos-6pack-loader.mjs --test app/tests/*.mjs src/views/Session/*.test.mjs src/lib/clock.test.mjs",
     "dev": "node scripts/build-static-app.mjs training && vite preview --port 8920 --strictPort"
   },
   "dependencies": {

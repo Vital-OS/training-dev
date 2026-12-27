@@ -48,7 +48,6 @@ function Training() {
   return <main className="mx-auto max-w-5xl px-3 pb-32">
     <nav className="flex items-center justify-between py-4 font-semibold" aria-label="Training">
       <a href="./">← Mein Training</a>
-      <a href="./v2/">Neu: v2</a>
       <button onClick={() => navigate(tab === 'today' ? 'logbuch' : 'today')}>
         {tab === 'today' ? 'Logbuch' : 'Einheit erfassen'}
       </button>

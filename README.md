@@ -31,14 +31,8 @@ Der Logger verwendet fitness/{uid}/sessions. Lokale Entwürfe auf
 vos-logbuch.web.app bleiben an diese Herkunft gebunden. Vor einer
 Umleitung müssen dort ungesendete Änderungen synchronisiert sein.
 
-## v2 (neben v1)
+## v2 = Fusion (geplant)
 
-`/v2/` ist die Erneuerung des Session-Tabs: ein Bildschirm mit den Übungen des Tages.
-Übungen kommen aus dem Coach-Plan („Plan übernehmen") oder aus der Suche („+ Übung") und
-werden gleich dargestellt und gleich gespeichert (Standardformat, kanonische Tages-Session).
-Satz-Grid mit Vorwerten vom letzten Mal, „Übung erledigt" pro Übung, gespeichert wird nur
-Abgehaktes. Der Session-Tab v1 (`session.html`) und `/v1/` bleiben unverändert; Umschalter
-„Neu: v2" in v1 und „Zurück zu v1" unter „Mehr" in v2.
-Quelle: `v2/index.html`, `src/v2/` (Logik + Tests in `logic.js`). Design und
-Entscheidungen: `docs/superpowers/specs/2026-12-27-training-v2-design.md`.
-Der Katalog-Chunk (~3,5 MB) lädt erst bei Suche und Speichern, nicht beim Start.
+v1 ist der Session-Tab (`session.html`, `src/views/Session`). v2 wird die Fusion von v1
+mit der Plan-App unter `/` (Neuklienten-Onboarding: Plan vorab sehen und loggen).
+Der React-Neubau `src/v2` wurde am 2026-12-27 verworfen (Doppelarbeit zum Session-Tab).
