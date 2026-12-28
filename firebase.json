@@ -8,23 +8,6 @@
         "**/.*",
         "**/node_modules/**"
       ],
-      "redirects": [
-        {
-          "source": "/v2",
-          "destination": "/",
-          "type": 301
-        },
-        {
-          "source": "/v2/",
-          "destination": "/",
-          "type": 301
-        },
-        {
-          "source": "/v2/**",
-          "destination": "/",
-          "type": 301
-        }
-      ],
       "rewrites": [
         {
           "source": "/v1/**",
