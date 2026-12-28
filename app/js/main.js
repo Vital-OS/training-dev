@@ -1,8 +1,8 @@
 // „Mein Training" — Klienten-App für vos-training.web.app.
-// Ein Screen pro Moment: Willkommen → Heute → Plan. Konzept: docs/DESIGN.md.
+// Ein Screen pro Moment: Willkommen → Heute. Konzept: docs/DESIGN.md.
 import {
-  WEEKDAY_LABELS, weekdayFull, headDate, localDay, todaySession,
-  routinesOf, setsSummary, versionOf, currentWeek,
+  weekdayFull, headDate, localDay, todaySession,
+  setsSummary, versionOf,
 } from './schedule.js';
 import {
   exId, isTime, setDone, exerciseDone, sessionForDay, checkSet, checkExercise, routineDoneIn,
@@ -31,7 +31,6 @@ const state = {
   session: null,
   daySession: null,      // heutige Tages-Session der Einheit (wird beim Eintragen gespeichert)
   daySaved: false,
-  tab: 'today',
   offline: !navigator.onLine,
   sheetOpen: false,
   note: '',
@@ -45,10 +44,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const qs = (sel, root = document) => root.querySelector(sel);
 
 const ICONS = {
-  today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-  plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.87 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.87-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 12 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.87 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 11a2 2 0 1 1 0 4z"/></svg>',
-  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M20 9v6M6.5 7v10M17.5 7v10M6.5 12h11"/></svg>',
 };
 
@@ -75,21 +71,9 @@ const screenEmpty = () => `
       <p>${state.error
         ? 'Prüf deine Verbindung und versuch es noch einmal.'
         : 'Dein Coach stellt ihn bereit.'}</p>
-      ${DEMO ? '' : '<a class="sup-btn sup-btn-secondary" href="./session.html">Freies Training erfassen</a>'}
       ${state.error ? `<div class="sup-cta"><button class="sup-btn sup-btn-secondary sup-btn-full" data-act="retry">Erneut versuchen</button></div>` : ''}
     </div>
   </main>`;
-
-const tabBar = () => `
-  <nav class="tabs" aria-label="Hauptnavigation">
-    <button class="tab" data-act="tab" data-tab="today" aria-current="${state.tab === 'today' ? 'page' : 'false'}">
-      ${ICONS.today}<span>Heute</span>
-    </button>
-    <button class="tab" data-act="tab" data-tab="plan" aria-current="${state.tab === 'plan' ? 'page' : 'false'}">
-      ${ICONS.plan}<span>Plan</span>
-    </button>
-    ${DEMO ? '' : '<a class="tab" href="./session.html"><span>Logbuch</span></a>'}
-  </nav>`;
 
 const versionChip = () => {
   const v = versionOf(state.plan);
@@ -138,7 +122,7 @@ const screenToday = () => {
     return `<main class="sup-screen" id="main" tabindex="-1">
       <div class="sup-hero sup-hero--mid"><h2>Dein Plan wird gerade vorbereitet</h2>
       <p>Dein Coach hat noch keine Trainingstage hinterlegt.</p></div>
-    </main>${tabBar()}`;
+    </main>`;
   }
 
   if (s.state === 'rest') {
@@ -148,7 +132,7 @@ const screenToday = () => {
         <h2>Heute Pause.</h2>
         <p>${s.routine ? `Nächste Einheit ${when}: <strong>${esc(s.routine.label ?? 'Training')}</strong>` : 'Deine nächste Einheit folgt.'}</p>
       </div>
-    </main>${tabBar()}`;
+    </main>`;
   }
 
   const r = s.routine;
@@ -191,54 +175,7 @@ const screenToday = () => {
           ${s.next?.routine ? `<p>Nächste Einheit: ${esc(s.next.routine.label ?? '')}.</p>` : ''}
         </div>` : ''}
     </div>
-  </main>${tabBar()}`;
-};
-
-const screenPlan = () => {
-  const plan = state.plan;
-  const routines = routinesOf(plan);
-  const week = currentWeek(plan);
-  const version = versionOf(plan);
-  return `
-    <main class="sup-screen" id="main" tabindex="-1">
-      <header class="sup-head sup-head--mb">
-        <div>
-          <p class="sup-kicker">${esc(plan?.name ?? 'Dein Plan')}</p>
-          <h1 class="sup-title">Dein Plan</h1>
-        </div>
-        <button class="sup-iconbtn" data-act="open-sheet" aria-label="Einstellungen">${ICONS.gear}</button>
-      </header>
-      ${versionChip()}
-      <div class="sup-row sup-row--tags">
-        <span class="sup-tag sup-tag-accent">Version ${version}</span>
-        ${week && plan?.totalWeeks ? `<span class="sup-tag">Woche ${week} von ${esc(plan.totalWeeks)}</span>` : ''}
-        <span class="sup-tag">${routines.length} ${routines.length === 1 ? 'Trainingstag' : 'Trainingstage'}</span>
-      </div>
-      ${plan?.description ? `
-        <div class="sup-note-card sup-head--mb">
-          <p class="sup-kicker">Hinweis von deinem Coach</p>
-          <p>${esc(plan.description)}</p>
-        </div>` : ''}
-      <div class="sup-stack">
-        ${routines.map((r) => `
-          <details class="sup-day sup-card">
-            <summary>
-              <span class="sup-summary">
-                <span>
-                  <span class="sup-s-title">${esc(r.label ?? 'Trainingstag')}</span>
-                  <span class="sup-s-meta">
-                    ${r.weekdays?.length ? `${r.weekdays.map((w) => WEEKDAY_LABELS[w]).join(' · ')} — ` : ''}${(r.exercises ?? []).length} ${(r.exercises ?? []).length === 1 ? 'Übung' : 'Übungen'}
-                  </span>
-                </span>
-                ${ICONS.chevron}
-              </span>
-            </summary>
-            <ol>
-              ${(r.exercises ?? []).map((ex) => `<li><span>${esc(ex.name ?? 'Übung')}</span><span class="sup-ex-meta">${esc(setsSummary(ex))}</span></li>`).join('')}
-            </ol>
-          </details>`).join('')}
-      </div>
-    </main>${tabBar()}`;
+  </main>`;
 };
 
 const sheetEl = () => {
@@ -288,7 +225,7 @@ function render() {
   else if (!state.user) html = screenWelcome();
   else if (state.loading) html = screenLoading();
   else if (!state.plan) html = screenEmpty();
-  else html = state.tab === 'plan' ? screenPlan() : screenToday();
+  else html = screenToday();
 
   $app.innerHTML = html + sheetEl() + banners;
 
@@ -330,7 +267,6 @@ async function loadPlanAndCompletions() {
     state.sessions = plan && !DEMO ? await api.loadSessions(state.user.uid, sinceDay(60)) : (state.sessions ?? []);
     deriveCompletions();
     state.seenVersion = plan ? localStorage.getItem(`vt.seen.${plan.id}`) : null;
-    state.tab = 'today';
     refreshSession();
     state.error = null;
   } catch {
@@ -453,7 +389,6 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   const act = btn.dataset.act;
   if (act === 'signin') signIn();
-  else if (act === 'tab') { state.tab = btn.dataset.tab; render(); }
   else if (act === 'open-sheet') { state.sheetOpen = true; render(); }
   else if (act === 'close-sheet') closeSheet();
   else if (act === 'toggle-ex') toggleExercise(String(btn.dataset.ex));

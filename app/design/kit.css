@@ -316,6 +316,7 @@ details.sup-day ol li .sup-ex-meta { color: var(--muted); font-size: var(--fs-30
 /* ── Satz-Grid (v2) — Satz-Sprache aus fitness-devs Session-View, Farbwelt plan-dev ── */
 .sup-exrow--grid {
   display: block;
+  box-sizing: border-box;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--r-m);
