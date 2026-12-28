@@ -5,7 +5,7 @@ import {
   routinesOf, setsSummary, versionOf, currentWeek,
 } from './schedule.js';
 import {
-  exId, isTime, setDone, exerciseDone, sessionForDay, withSetValue, routineDoneIn,
+  exId, isTime, setDone, exerciseDone, sessionForDay, checkSet, checkExercise, routineDoneIn,
   completionsFromSessions, mergeCompletions,
 } from './sessionlog.js';
 import * as api from './data.js';
@@ -101,37 +101,32 @@ const versionChip = () => {
     </div>`;
 };
 
-// Übungskarte: Satz-Grid mit Eingabe pro Satz — Plan-Vorgabe als Platzhalter, Ist-Werte
-// landen im Standard-Session-Format (sessionlog.js). Übung gilt als erledigt, wenn jeder Satz hat.
-const setRow = (ex, set, i, plan) => {
-  const key = esc(ex.id);
-  const tpl = plan?.[i] ?? plan?.[plan.length - 1] ?? {};
-  const field = (name, label, unit) => `
-    <label class="sup-setfield"><span class="sup-set-lbl">${unit}</span>
-      <input class="input" inputmode="decimal" autocomplete="off" aria-label="${label} Satz ${i + 1}"
-        data-input="set" data-ex="${key}" data-idx="${i}" data-field="${name}"
-        value="${esc(set[name] ?? '')}" placeholder="${esc(tpl[name] ?? '')}"></label>`;
-  return `<div class="sup-setrow" data-set-row="${key}:${i}" aria-pressed="${setDone(set, ex) ? 'true' : 'false'}">
+// Übungskarte: jeder Satz einzeln abhakbar („wie geplant gemacht"); die Plan-Werte landen als
+// Ist-Satz im Standard-Session-Format (sessionlog.js). Übung gilt als erledigt, wenn jeder Satz hakt.
+const setRow = (ex, set, i, tpl) => {
+  const t = tpl?.[i] ?? tpl?.[tpl.length - 1] ?? {};
+  const label = isTime(ex)
+    ? (t.duration ? `${t.duration} Sek.` : 'Satz')
+    : [t.reps && `${t.reps} Wdh.`, t.weight !== undefined && t.weight !== null && t.weight !== '' && `${t.weight}${typeof t.weight === 'number' ? ' kg' : ''}`].filter(Boolean).join(' · ') || 'Satz';
+  return `<button class="sup-setrow" data-act="toggle-set" data-ex="${esc(ex.id)}" data-idx="${i}" aria-pressed="${setDone(set, ex) ? 'true' : 'false'}">
     <span class="sup-set-no">${i + 1}</span>
-    ${isTime(ex)
-      ? field('duration', 'Sekunden', 'Sek.')
-      : `${field('reps', 'Wiederholungen', 'Wdh.')}${field('weight', 'Gewicht in kg', 'kg')}`}
+    <span class="sup-set-vals">${esc(label)}</span>
     <span class="sup-set-check" aria-hidden="true">✓</span>
-  </div>`;
+  </button>`;
 };
 
 const exerciseCard = (ex, planEx) => {
   const done = exerciseDone(ex);
   const tpl = Array.isArray(planEx?.templateSets) ? planEx.templateSets : [];
-  return `<div class="exrow sup-exrow--grid${done ? ' sup-is-done' : ''}" data-ex-card="${esc(ex.id)}">
-    <div class="sup-ex-head">
+  return `<div class="exrow sup-exrow--grid${done ? ' sup-is-done' : ''}">
+    <button class="sup-ex-head" data-act="toggle-ex" data-ex="${esc(ex.id)}" aria-pressed="${done ? 'true' : 'false'}">
       <span class="sup-check" aria-hidden="true">✓</span>
       <span class="sup-ex-body">
         <span class="sup-ex-name">${esc(ex.name ?? 'Übung')}</span>
         <span class="sup-ex-meta">${esc(setsSummary(planEx))}</span>
         ${planEx?.note ? `<span class="sup-ex-note">${esc(planEx.note)}</span>` : ''}
       </span>
-    </div>
+    </button>
     <div class="sup-setgrid">${(ex.setsArray ?? []).map((set, i) => setRow(ex, set, i, tpl)).join('')}</div>
   </div>`;
 };
@@ -365,49 +360,43 @@ function refreshSession() {
   }
 }
 
-/* Eintragen: kein Re-Render pro Taste (Fokus!) — DOM wird gezielt nachgezogen, gespeichert wird verzögert. */
-let saveTimer = null;
-const hasAnyValue = (sess) => (sess?.exercises ?? []).some((e) => (e.setsArray ?? []).some((x) => setDone(x, e)));
-
-async function flushSave() {
-  clearTimeout(saveTimer);
-  saveTimer = null;
+/* Abhaken: Session aktualisieren, speichern (Firestore-Queue ist offline-fähig), neu zeichnen. */
+async function saveDay() {
   const sess = state.daySession;
-  if (!sess || (!state.daySaved && !hasAnyValue(sess))) return;
-  const i = state.sessions.findIndex((x) => (x._id ?? x.date) === sess.date);
+  if (!sess) return;
   const stored = { ...sess, _id: sess.date };
+  const i = state.sessions.findIndex((x) => (x._id ?? x.date) === sess.date);
   if (i >= 0) state.sessions[i] = stored; else state.sessions.push(stored);
   state.daySaved = true;
+  deriveCompletions();
+  refreshSession();
   if (!DEMO) fireAndForget(api.saveDaySession(state.user.uid, sess));
 }
 
-function setValue(exKey, idx, field, value) {
+function planExercise(exKey) {
+  const exs = state.session?.routine?.exercises ?? [];
+  return exs.find((x, i) => exId(x, i) === exKey);
+}
+
+function toggleExercise(exKey) {
   if (!state.daySession) return;
-  const wasDone = state.session?.routine ? routineDoneIn(state.daySession, state.session.routine) : false;
-  state.daySession = withSetValue(state.daySession, exKey, idx, field, value);
   const ex = state.daySession.exercises.find((e) => e.id === exKey);
-  const row = qs(`[data-set-row="${CSS.escape(`${exKey}:${idx}`)}"]`);
-  if (row && ex) row.setAttribute('aria-pressed', setDone(ex.setsArray[idx], ex) ? 'true' : 'false');
-  qs(`[data-ex-card="${CSS.escape(exKey)}"]`)?.classList.toggle('sup-is-done', exerciseDone(ex));
-  const routine = state.session?.routine;
-  const exs = routine?.exercises ?? [];
-  const doneCount = exs.filter((x, n) => exerciseDone(state.daySession.exercises.find((e) => e.id === exId(x, n)))).length;
-  const meter = qs('.sup-meter p');
-  if (meter) meter.textContent = `${doneCount}/${exs.length} erledigt`;
-  const bar = qs('[data-progress]');
-  if (bar) bar.style.width = `${exs.length ? Math.round((doneCount / exs.length) * 100) : 0}%`;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flushSave, 600);
-  const nowDone = routine ? routineDoneIn(state.daySession, routine) : false;
-  if (nowDone !== wasDone) {
-    flushSave();
-    state.sessions = state.sessions.filter((x) => (x._id ?? x.date) !== state.daySession.date);
-    state.sessions.push({ ...state.daySession, _id: state.daySession.date });
-    deriveCompletions();
-    refreshSession();
-    navigator.vibrate?.(8);
-    render();
-  }
+  const on = !exerciseDone(ex);
+  state.daySession = checkExercise(state.daySession, exKey, planExercise(exKey)?.templateSets, on);
+  if (on) navigator.vibrate?.(8);
+  saveDay();
+  render();
+}
+
+function toggleSet(exKey, idx) {
+  if (!state.daySession) return;
+  const ex = state.daySession.exercises.find((e) => e.id === exKey);
+  const on = !setDone(ex?.setsArray?.[idx], ex);
+  const tpl = planExercise(exKey)?.templateSets ?? [];
+  state.daySession = checkSet(state.daySession, exKey, idx, tpl[idx] ?? tpl[tpl.length - 1], on);
+  if (on) navigator.vibrate?.(8);
+  saveDay();
+  render();
 }
 
 async function signIn() {
@@ -467,6 +456,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'tab') { state.tab = btn.dataset.tab; render(); }
   else if (act === 'open-sheet') { state.sheetOpen = true; render(); }
   else if (act === 'close-sheet') closeSheet();
+  else if (act === 'toggle-ex') toggleExercise(String(btn.dataset.ex));
+  else if (act === 'toggle-set') toggleSet(String(btn.dataset.ex), Number(btn.dataset.idx));
   else if (act === 'confirm-version') confirmVersion();
   else if (act === 'send-note') sendNote();
   else if (act === 'retry') loadPlanAndCompletions();
@@ -480,11 +471,6 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  if (e.target.matches('[data-input="set"]')) {
-    const d = e.target.dataset;
-    setValue(d.ex, Number(d.idx), d.field, e.target.value.trim().replace(',', '.'));
-    return;
-  }
   if (e.target.matches('[data-input="note"]')) {
     state.note = e.target.value;
     if (state.noteStatus === 'error') state.noteStatus = null;
@@ -492,10 +478,6 @@ document.addEventListener('input', (e) => {
     if (send) send.disabled = !state.note.trim();
   }
 });
-
-document.addEventListener('change', (e) => { if (e.target.matches('[data-input="set"]')) flushSave(); });
-window.addEventListener('pagehide', flushSave);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 
 function closeSheet() {
   const dlg = qs('#sheet');

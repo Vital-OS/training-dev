@@ -11,8 +11,9 @@ export const exId = (ex, i) => ex.exercise_id || ex.id || `plan_${i}`;
 const blank = (v) => v === '' || v === null || v === undefined;
 export const isTime = (ex) => ex?.trackingType === 'duration';
 
-// Ein Satz zählt, wenn sein Hauptwert (Wdh., bei Zeit-Sätzen Sekunden) eingetragen ist.
-export const setDone = (set, ex) => !blank(isTime(ex) ? set?.duration : set?.reps);
+// Ein Satz zählt, wenn sein Hauptwert (Wdh., bei Zeit-Sätzen Sekunden) eingetragen ist —
+// oder, hat die Plan-Vorgabe keinen Wert, wenn er ausdrücklich als gemacht markiert ist (done).
+export const setDone = (set, ex) => set?.done === true || !blank(isTime(ex) ? set?.duration : set?.reps);
 
 export const exerciseDone = (ex) =>
   Array.isArray(ex?.setsArray) && ex.setsArray.length > 0 && ex.setsArray.every((s) => setDone(s, ex));
@@ -38,6 +39,37 @@ export function sessionForDay(existing, routine, plan, date) {
     planId: base.planId ?? plan?.id ?? null,
     routineId: base.routineId ?? routine?.id ?? null,
   };
+}
+
+const text = (v) => (blank(v) ? '' : String(v));
+
+// Abhaken = „wie geplant gemacht": die Plan-Werte (Wdh., kg bzw. Sekunden) werden als Ist-Satz
+// eingetragen. Wieder abhaken leert den Satz. Fehlt dem Plan der Hauptwert, steht stattdessen done:true.
+export function checkSet(session, id, setIdx, tpl, on) {
+  return {
+    ...session,
+    exercises: (session.exercises || []).map((e) => {
+      if (e.id !== id) return e;
+      const setsArray = (e.setsArray || []).map((s, i) => {
+        if (i !== setIdx) return s;
+        const { done, ...rest } = s;
+        if (!on) return { ...rest, reps: '', weight: '', ...(isTime(e) ? { duration: '' } : {}) };
+        const t = tpl || {};
+        const next = { ...rest, reps: isTime(e) ? '' : text(t.reps), weight: isTime(e) ? '' : text(t.weight), ...(isTime(e) ? { duration: text(t.duration) } : {}) };
+        return setDone(next, e) ? next : { ...next, done: true };
+      });
+      return { ...e, setsArray };
+    }),
+  };
+}
+
+export function checkExercise(session, id, tplSets, on) {
+  const ex = (session.exercises || []).find((e) => e.id === id);
+  let out = session;
+  (ex?.setsArray || []).forEach((_, i) => {
+    out = checkSet(out, id, i, tplSets?.[i] ?? tplSets?.[tplSets.length - 1], on);
+  });
+  return out;
 }
 
 export function withSetValue(session, id, setIdx, field, value) {

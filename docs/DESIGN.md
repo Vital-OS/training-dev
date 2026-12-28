@@ -73,7 +73,7 @@ zeigt den Plan — die Fitness-PWA bleibt für alles andere.
 | Zweck | Pfad | Regeln |
 |---|---|---|
 | Plan (veröffentlicht) | `fitness/{uid}/macrocycles/{planId}` — Klient liest `published` (Snapshot, unveränderlich; `routines[].label/weekdays/exercises[]`) | Owner liest; Coach schreibt |
-| Sätze eintragen | `fitness/{uid}/sessions/{YYYY-MM-DD}` — Standard-Session-Format (`exercises[{id,name,setsArray,note,source:'plan'}]`, `block`, zusätzlich `planId`, `routineId`); dasselbe Doc wie im Session-Tab (Owner-Regel 2026-12-28) | Owner frei |
+| Sätze abhaken („wie geplant gemacht") | `fitness/{uid}/sessions/{YYYY-MM-DD}` — Standard-Session-Format (`exercises[{id,name,setsArray,note,source:'plan'}]`, `block`, zusätzlich `planId`, `routineId`); ein Haken trägt die Plan-Werte als Ist-Satz ein; dasselbe Doc wie im Session-Tab (Owner-Regel 2026-12-28) | Owner frei |
 | Abschlüsse (nur lesen) | `fitness/{uid}/macrocycles/{planId}/completions/{date}` — Altbestand; „erledigt" wird aus den Sessions abgeleitet | — |
 | Gesehen (alt) | `fitness/{uid}/macrocycles/{planId}/receipts/v{n}` — `{planId, version, readAt}` | Shape aus Rules |
 | Empfang bestätigt (V3) | `planResponses/{uid}/plans/{planId}/versions/v{n}` — `{readerUid, readAt}` (einmalig) | Rules plan-dev |

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sessionForDay, withSetValue, routineDoneIn, exerciseDone, completionsFromSessions, mergeCompletions } from '../js/sessionlog.js';
+import { sessionForDay, checkSet, checkExercise, routineDoneIn, exerciseDone, completionsFromSessions, mergeCompletions } from '../js/sessionlog.js';
 
 const routine = {
   id: 't1', label: 'Tag 1',
@@ -32,26 +32,36 @@ test('sessionForDay: bestehende Session bleibt, nichts wird überschrieben', () 
   assert.deepEqual(s.exercises[0].setsArray, [{ reps: '8', weight: '20' }]);
 });
 
-test('Satz eintragen → Übung und Einheit erledigt', () => {
+test('Abhaken trägt die Plan-Werte als Ist-Satz ein, Wieder-Abhaken leert', () => {
   let s = sessionForDay(null, routine, plan, '2026-12-28');
-  s = withSetValue(s, 'e1', 0, 'reps', '10');
+  s = checkSet(s, 'e1', 0, { reps: 10, weight: 16 }, true);
+  assert.deepEqual(s.exercises[0].setsArray[0], { reps: '10', weight: '16' });
   assert.equal(exerciseDone(s.exercises[0]), false);
-  s = withSetValue(s, 'e1', 1, 'reps', '9');
-  s = withSetValue(s, 'e1', 1, 'weight', '16');
+  s = checkSet(s, 'e1', 1, { reps: 10, weight: 16 }, true);
   assert.equal(exerciseDone(s.exercises[0]), true);
-  assert.equal(routineDoneIn(s, routine), false);
-  s = withSetValue(s, 'e2', 0, 'duration', '45');
-  assert.equal(routineDoneIn(s, routine), true);
+  s = checkSet(s, 'e1', 1, { reps: 10, weight: 16 }, false);
+  assert.deepEqual(s.exercises[0].setsArray[1], { reps: '', weight: '' });
+  assert.equal(exerciseDone(s.exercises[0]), false);
 });
 
-test('completionsFromSessions: nur vollständig geloggte Einheiten', () => {
+test('Zeit-Übung: Sekunden aus dem Plan; ohne Plan-Wert done:true', () => {
   let s = sessionForDay(null, routine, plan, '2026-12-28');
-  assert.deepEqual(completionsFromSessions([s], plan), []);
-  s = withSetValue(withSetValue(withSetValue(s, 'e1', 0, 'reps', '10'), 'e1', 1, 'reps', '10'), 'e2', 0, 'duration', '45');
-  const c = completionsFromSessions([s], plan);
-  assert.equal(c.length, 1);
-  assert.equal(c[0].routineId, 't1');
-  assert.equal(c[0].date, '2026-12-28');
+  s = checkSet(s, 'e2', 0, { duration: 45 }, true);
+  assert.equal(s.exercises[1].setsArray[0].duration, '45');
+  s = checkSet(s, 'e2', 0, {}, true);
+  assert.equal(s.exercises[1].setsArray[0].done, true);
+  assert.equal(exerciseDone(s.exercises[1]), true);
+});
+
+test('Einheit erledigt, wenn jede Übung komplett abgehakt ist', () => {
+  let s = sessionForDay(null, routine, plan, '2026-12-28');
+  s = checkExercise(s, 'e1', routine.exercises[0].templateSets, true);
+  assert.equal(routineDoneIn(s, routine), false);
+  s = checkExercise(s, 'e2', routine.exercises[1].templateSets, true);
+  assert.equal(routineDoneIn(s, routine), true);
+  assert.equal(completionsFromSessions([s], plan).length, 1);
+  s = checkExercise(s, 'e2', routine.exercises[1].templateSets, false);
+  assert.equal(completionsFromSessions([s], plan).length, 0);
 });
 
 test('Zuordnung ohne routineId über den Blocknamen (Session-Tab „Plan übernehmen")', () => {
