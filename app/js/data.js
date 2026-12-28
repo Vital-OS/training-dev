@@ -1,11 +1,12 @@
 // Firebase-Schicht — exakt auf den bestehenden Org-Verträgen (keine neuen Collections):
 //   Pläne      fitness/{uid}/macrocycles/{planId}           (Klient liest `published`, plan-dev publishMacrocycle)
-//   Abschlüsse fitness/{uid}/macrocycles/{planId}/completions/{date}  (regeln: owner frei; Shape wie completeRoutine + doneExerciseIds)
+//   Abschlüsse (nur lesen, Altbestand) fitness/{uid}/macrocycles/{planId}/completions/{date}
+//   Sessions   fitness/{uid}/sessions/{date}                     (Logging — Standard-Session-Format)
 //   Seen       fitness/{uid}/macrocycles/{planId}/receipts/v{n}      (wie plan-dev markPlanRead)
 //   Feedback   planResponses/{uid}/plans/{planId}/versions/v{n}[/entries] (Regeln in ~/vitalos/firestore.rules)
 import { db, auth, googleProvider } from './firebase.js';
 import {
-  collection, doc, getDoc, getDocs, setDoc, addDoc, serverTimestamp,
+  collection, doc, getDoc, getDocs, setDoc, addDoc, serverTimestamp, query, where,
 } from 'firebase/firestore';
 import {
   onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut,
@@ -44,19 +45,21 @@ export async function loadCompletions(uid, planId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-// Ein Tag = ein Doc (id = Datum): offline-fähig, idempotent, und für plan-dev
-// als Abschluss zählbar (routineId/completedAt wie completeRoutine).
-// setLogs (v2, additiv): { [exId]: [satzIndex,…] } — Satz-Status des Tages,
-// damit der Klient jede Session mit denselben Sätzen weitermacht.
-export async function saveDay(uid, planId, routine, dateKey, doneExerciseIds, setLogs = {}) {
-  const ref = doc(db, 'fitness', uid, 'macrocycles', planId, 'completions', dateKey);
-  await setDoc(ref, {
-    routineId: routine?.id ?? null,
-    date: dateKey,
-    doneExerciseIds,
-    setLogs,
-    completedAt: new Date().toISOString(),
-  });
+// Geloggt wird als normale Tages-Session (Owner-Regel: gleiches Format wie jede Fitness-Sub-App):
+//   fitness/{uid}/sessions/{date}  — exercises[{id,name,setsArray,note,source:'plan'}], block, planId, routineId
+// Die Plan-App schreibt keine eigenen Abschluss-Docs mehr; `completions` (oben) werden nur noch gelesen.
+export async function loadSessions(uid, fromDate) {
+  const snap = await getDocs(query(collection(db, 'fitness', uid, 'sessions'), where('date', '>=', fromDate)));
+  return snap.docs.map((d) => ({ _id: d.id, ...d.data() }));
+}
+
+export async function saveDaySession(uid, session) {
+  const { _id, ...data } = session;
+  await setDoc(doc(db, 'fitness', uid, 'sessions', session.date), {
+    ...data,
+    session_id: null,
+    saved_at: serverTimestamp(),
+  }, { merge: true });
 }
 
 // Gesehen-Marker — identisch zu plan-dev markPlanRead (exists-Check, ISO-Zeit).
