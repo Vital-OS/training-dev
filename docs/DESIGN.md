@@ -73,8 +73,7 @@ zeigt den Plan — die Fitness-PWA bleibt für alles andere.
 | Zweck | Pfad | Regeln |
 |---|---|---|
 | Plan (veröffentlicht) | `fitness/{uid}/macrocycles/{planId}` — Klient liest `published` (Snapshot, unveränderlich; `routines[].label/weekdays/exercises[]`) | Owner liest; Coach schreibt |
-| Sätze eintragen | `fitness/{uid}/sessions/{YYYY-MM-DD}` — Standard-Session-Format (`exercises[{id,name,setsArray,note,source:'plan'}]`, `block`, zusätzlich `planId`, `routineId`); dasselbe Doc wie im Session-Tab (Owner-Regel 2026-12-28) | Owner frei |
-| Abschlüsse (nur lesen) | `fitness/{uid}/macrocycles/{planId}/completions/{date}` — Altbestand; „erledigt" wird aus den Sessions abgeleitet | — |
+| Übungen abhaken | `fitness/{uid}/macrocycles/{planId}/completions/{YYYY-MM-DD}` — `{routineId, date, doneExerciseIds[], completedAt}` | Owner frei (offen) |
 | Gesehen (alt) | `fitness/{uid}/macrocycles/{planId}/receipts/v{n}` — `{planId, version, readAt}` | Shape aus Rules |
 | Empfang bestätigt (V3) | `planResponses/{uid}/plans/{planId}/versions/v{n}` — `{readerUid, readAt}` (einmalig) | Rules plan-dev |
 | Rückmeldung | `…/versions/v{n}/entries/{id}` — `{body ≤2000, senderUid, senderRole:'client', createdAt}` | unveränderlich |
@@ -82,7 +81,7 @@ zeigt den Plan — die Fitness-PWA bleibt für alles andere.
 Ein Tag = ein Completions-Doc (id = Datum): idempotent, offline-fähig und für
 plan-dev zählbar (routineId/completedAt wie `completeRoutine`). Die
 „nächste Einheit" folgt dem plan-dev-Modell: Wochentage, wenn der Plan sie hat,
-sonst Rotation (Anzahl Abschlüsse % Einheiten; Abschlüsse = vollständig geloggte Sessions + Altbestand).
+sonst Rotation (`completions.length % routines.length`).
 
 ## Auth
 

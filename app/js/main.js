@@ -2,12 +2,9 @@
 // Ein Screen pro Moment: Willkommen → Heute → Plan. Konzept: docs/DESIGN.md.
 import {
   WEEKDAY_LABELS, weekdayFull, headDate, localDay, todaySession,
-  routinesOf, setsSummary, versionOf, currentWeek,
+  routinesOf, setsSummary, versionOf, currentWeek, doneIdsOn,
 } from './schedule.js';
-import {
-  exId, isTime, setDone, exerciseDone, sessionForDay, withSetValue, routineDoneIn,
-  completionsFromSessions, mergeCompletions,
-} from './sessionlog.js';
+import { hasSetGrid, setsOf, setLabel, toggleSetIdx, isExerciseDone } from './sets.js';
 import * as api from './data.js';
 import { demoUser, demoPlan, demoCompletions } from './demo.js';
 
@@ -25,12 +22,10 @@ const state = {
   loading: false,
   error: null,
   plan: null,
-  legacyCompletions: [], // Altbestand der Plan-App (nur lesen)
-  completions: [],       // abgeleitet aus Sessions + Altbestand
-  sessions: [],          // letzte Sessions (Standard-Session-Format)
+  completions: [],
   session: null,
-  daySession: null,      // heutige Tages-Session der Einheit (wird beim Eintragen gespeichert)
-  daySaved: false,
+  doneToday: [],
+  setsDoneToday: {},
   tab: 'today',
   offline: !navigator.onLine,
   sheetOpen: false,
@@ -101,38 +96,37 @@ const versionChip = () => {
     </div>`;
 };
 
-// Übungskarte: Satz-Grid mit Eingabe pro Satz — Plan-Vorgabe als Platzhalter, Ist-Werte
-// landen im Standard-Session-Format (sessionlog.js). Übung gilt als erledigt, wenn jeder Satz hat.
-const setRow = (ex, set, i, plan) => {
-  const key = esc(ex.id);
-  const tpl = plan?.[i] ?? plan?.[plan.length - 1] ?? {};
-  const field = (name, label, unit) => `
-    <label class="sup-setfield"><span class="sup-set-lbl">${unit}</span>
-      <input class="input" inputmode="decimal" autocomplete="off" aria-label="${label} Satz ${i + 1}"
-        data-input="set" data-ex="${key}" data-idx="${i}" data-field="${name}"
-        value="${esc(set[name] ?? '')}" placeholder="${esc(tpl[name] ?? '')}"></label>`;
-  return `<div class="sup-setrow" data-set-row="${key}:${i}" aria-pressed="${setDone(set, ex) ? 'true' : 'false'}">
-    <span class="sup-set-no">${i + 1}</span>
-    ${isTime(ex)
-      ? field('duration', 'Sekunden', 'Sek.')
-      : `${field('reps', 'Wiederholungen', 'Wdh.')}${field('weight', 'Gewicht in kg', 'kg')}`}
-    <span class="sup-set-check" aria-hidden="true">✓</span>
-  </div>`;
-};
+// Übungskarte (v2): mit Coach-Satzvorlage → Satz-Grid wie im Session-View des
+// Coach-Systems — jeder Satz einzeln abhakbar, Übung erledigt sich selbst.
+// Ohne Satzvorlage → ganze Übung abhakbar (wie v1).
+const exKeyOf = (ex) => String(ex.id ?? ex.name);
 
-const exerciseCard = (ex, planEx) => {
-  const done = exerciseDone(ex);
-  const tpl = Array.isArray(planEx?.templateSets) ? planEx.templateSets : [];
-  return `<div class="exrow sup-exrow--grid${done ? ' sup-is-done' : ''}" data-ex-card="${esc(ex.id)}">
-    <div class="sup-ex-head">
-      <span class="sup-check" aria-hidden="true">✓</span>
-      <span class="sup-ex-body">
-        <span class="sup-ex-name">${esc(ex.name ?? 'Übung')}</span>
-        <span class="sup-ex-meta">${esc(setsSummary(planEx))}</span>
-        ${planEx?.note ? `<span class="sup-ex-note">${esc(planEx.note)}</span>` : ''}
-      </span>
+const exerciseCard = (ex, done) => {
+  const key = esc(exKeyOf(ex));
+  const head = `
+    <span class="sup-check" aria-hidden="true">✓</span>
+    <span class="sup-ex-body">
+      <span class="sup-ex-name">${esc(ex.name ?? 'Übung')}</span>
+      <span class="sup-ex-meta">${esc(setsSummary(ex))}</span>
+      ${ex.note ? `<span class="sup-ex-note">${esc(ex.note)}</span>` : ''}
+    </span>`;
+  if (!hasSetGrid(ex)) {
+    return `<button class="exrow" data-act="toggle-ex" data-ex="${key}" aria-pressed="${done ? 'true' : 'false'}">${head}</button>`;
+  }
+  const sets = setsOf(ex);
+  const doneIdxs = state.setsDoneToday[exKeyOf(ex)] ?? [];
+  return `<div class="exrow sup-exrow--grid${done ? ' sup-is-done' : ''}">
+    <div class="sup-ex-head">${head}</div>
+    <div class="sup-setgrid">
+      ${sets.map((s, i) => {
+        const sd = doneIdxs.includes(i);
+        return `<button class="sup-setrow" data-act="toggle-set" data-ex="${key}" data-idx="${i}" aria-pressed="${sd ? 'true' : 'false'}">
+          <span class="sup-set-no">${i + 1}</span>
+          <span class="sup-set-vals">${esc(setLabel(s))}</span>
+          <span class="sup-set-check" aria-hidden="true">✓</span>
+        </button>`;
+      }).join('')}
     </div>
-    <div class="sup-setgrid">${(ex.setsArray ?? []).map((set, i) => setRow(ex, set, i, tpl)).join('')}</div>
   </div>`;
 };
 
@@ -159,8 +153,7 @@ const screenToday = () => {
   const r = s.routine;
   const exercises = r?.exercises ?? [];
   const total = exercises.length;
-  const dayExercises = state.daySession?.exercises ?? [];
-  const doneCount = exercises.filter((x, i) => exerciseDone(dayExercises.find((e) => e.id === exId(x, i)))).length;
+  const doneCount = state.doneToday.length;
   const allDone = total > 0 && doneCount >= total;
   const kicker = s.rotation
     ? 'Deine nächste Einheit'
@@ -185,10 +178,7 @@ const screenToday = () => {
     </div>
     <div class="sup-stack">
       <div class="sup-exwrap">
-        ${exercises.map((planEx, i) => {
-          const ex = dayExercises.find((e) => e.id === exId(planEx, i));
-          return ex ? exerciseCard(ex, planEx) : '';
-        }).join('')}
+        ${exercises.map((ex) => exerciseCard(ex, state.doneToday.includes(String(ex.id ?? ex.name)))).join('')}
       </div>
       ${allDone ? `
         <div class="sup-note-card sup-note-card--done" role="status">
@@ -312,16 +302,6 @@ function render() {
 /* ── Aktionen ── */
 const fireAndForget = (p) => Promise.resolve(p).catch(() => {});
 
-const sinceDay = (days) => {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return localDay(d);
-};
-
-function deriveCompletions() {
-  state.completions = mergeCompletions(state.legacyCompletions, completionsFromSessions(state.sessions, state.plan));
-}
-
 async function loadPlanAndCompletions() {
   state.loading = true;
   state.error = null;
@@ -329,19 +309,15 @@ async function loadPlanAndCompletions() {
   try {
     const plan = DEMO ? demoPlan : await api.loadPlan(state.user.uid);
     state.plan = plan;
-    state.legacyCompletions = plan
+    state.completions = plan
       ? (DEMO ? demoCompletions : await api.loadCompletions(state.user.uid, plan.id))
       : [];
-    state.sessions = plan && !DEMO ? await api.loadSessions(state.user.uid, sinceDay(60)) : (state.sessions ?? []);
-    deriveCompletions();
     state.seenVersion = plan ? localStorage.getItem(`vt.seen.${plan.id}`) : null;
     state.tab = 'today';
     refreshSession();
     state.error = null;
   } catch {
     state.plan = null;
-    state.legacyCompletions = [];
-    state.sessions = [];
     state.completions = [];
     state.error = 'Plan konnte nicht geladen werden.';
   } finally {
@@ -350,64 +326,58 @@ async function loadPlanAndCompletions() {
   }
 }
 
-// Heutige Tages-Session der Einheit: bestehende Session (auch aus dem Session-Tab) + Plan-Übungen.
 function refreshSession() {
   state.session = state.plan ? todaySession(state.plan, state.completions) : null;
   const s = state.session;
   if (s?.routine && (s.state === 'open' || s.state === 'done')) {
-    const today = localDay();
-    const existing = state.sessions.find((x) => (x._id ?? x.date) === today && x.date === today) ?? null;
-    state.daySession = sessionForDay(existing, s.routine, state.plan, today);
-    state.daySaved = !!existing;
+    state.doneToday = doneIdsOn(state.completions, s.routine.id).map(String);
+    // Satz-Status des Tages aus dem Abschluss-Doc; fehlt er (alte v1-Daten),
+    // gilt eine erledigte Übung als komplett abgehakt — visuell konsistent.
+    const dayDoc = state.completions.find(
+      (c) => c.routineId === (s.routine?.id ?? null) && c.date === localDay(),
+    );
+    const logs = { ...(dayDoc?.setLogs ?? {}) };
+    for (const ex of s.routine.exercises ?? []) {
+      const key = exKeyOf(ex);
+      if (hasSetGrid(ex) && state.doneToday.includes(key) && !logs[key]) {
+        logs[key] = setsOf(ex).map((_, i) => i);
+      }
+    }
+    state.setsDoneToday = logs;
   } else {
-    state.daySession = null;
-    state.daySaved = false;
+    state.doneToday = [];
+    state.setsDoneToday = {};
   }
 }
 
-/* Eintragen: kein Re-Render pro Taste (Fokus!) — DOM wird gezielt nachgezogen, gespeichert wird verzögert. */
-let saveTimer = null;
-const hasAnyValue = (sess) => (sess?.exercises ?? []).some((e) => (e.setsArray ?? []).some((x) => setDone(x, e)));
-
-async function flushSave() {
-  clearTimeout(saveTimer);
-  saveTimer = null;
-  const sess = state.daySession;
-  if (!sess || (!state.daySaved && !hasAnyValue(sess))) return;
-  const i = state.sessions.findIndex((x) => (x._id ?? x.date) === sess.date);
-  const stored = { ...sess, _id: sess.date };
-  if (i >= 0) state.sessions[i] = stored; else state.sessions.push(stored);
-  state.daySaved = true;
-  if (!DEMO) fireAndForget(api.saveDaySession(state.user.uid, sess));
-}
-
-function setValue(exKey, idx, field, value) {
-  if (!state.daySession) return;
-  const wasDone = state.session?.routine ? routineDoneIn(state.daySession, state.session.routine) : false;
-  state.daySession = withSetValue(state.daySession, exKey, idx, field, value);
-  const ex = state.daySession.exercises.find((e) => e.id === exKey);
-  const row = qs(`[data-set-row="${CSS.escape(`${exKey}:${idx}`)}"]`);
-  if (row && ex) row.setAttribute('aria-pressed', setDone(ex.setsArray[idx], ex) ? 'true' : 'false');
-  qs(`[data-ex-card="${CSS.escape(exKey)}"]`)?.classList.toggle('sup-is-done', exerciseDone(ex));
-  const routine = state.session?.routine;
-  const exs = routine?.exercises ?? [];
-  const doneCount = exs.filter((x, n) => exerciseDone(state.daySession.exercises.find((e) => e.id === exId(x, n)))).length;
-  const meter = qs('.sup-meter p');
-  if (meter) meter.textContent = `${doneCount}/${exs.length} erledigt`;
-  const bar = qs('[data-progress]');
-  if (bar) bar.style.width = `${exs.length ? Math.round((doneCount / exs.length) * 100) : 0}%`;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flushSave, 600);
-  const nowDone = routine ? routineDoneIn(state.daySession, routine) : false;
-  if (nowDone !== wasDone) {
-    flushSave();
-    state.sessions = state.sessions.filter((x) => (x._id ?? x.date) !== state.daySession.date);
-    state.sessions.push({ ...state.daySession, _id: state.daySession.date });
-    deriveCompletions();
-    refreshSession();
+function toggleExercise(exKey) {
+  if (!state.session?.routine || DEMO === false && !state.user) return;
+  const set = new Set(state.doneToday);
+  if (set.has(exKey)) set.delete(exKey);
+  else {
+    set.add(exKey);
     navigator.vibrate?.(8);
-    render();
   }
+  state.doneToday = [...set];
+  if (!DEMO) fireAndForget(api.saveDay(state.user.uid, state.plan.id, state.session.routine, localDay(), state.doneToday, state.setsDoneToday));
+  render();
+}
+
+// Ein Satz abhaken (v2): Übung gilt erst als erledigt, wenn jeder Satz hakt.
+function toggleSet(exKey, idx) {
+  if (!state.session?.routine || DEMO === false && !state.user) return;
+  const ex = (state.session.routine.exercises ?? []).find((x) => exKeyOf(x) === exKey);
+  const total = hasSetGrid(ex) ? setsOf(ex).length : 0;
+  const prev = state.setsDoneToday[exKey] ?? [];
+  const next = toggleSetIdx(prev, idx);
+  state.setsDoneToday = { ...state.setsDoneToday, [exKey]: next };
+  if (!prev.includes(idx)) navigator.vibrate?.(8);
+  const done = new Set(state.doneToday);
+  if (isExerciseDone(total, next)) done.add(exKey);
+  else done.delete(exKey);
+  state.doneToday = [...done];
+  if (!DEMO) fireAndForget(api.saveDay(state.user.uid, state.plan.id, state.session.routine, localDay(), state.doneToday, state.setsDoneToday));
+  render();
 }
 
 async function signIn() {
@@ -467,6 +437,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'tab') { state.tab = btn.dataset.tab; render(); }
   else if (act === 'open-sheet') { state.sheetOpen = true; render(); }
   else if (act === 'close-sheet') closeSheet();
+  else if (act === 'toggle-ex') toggleExercise(String(btn.dataset.ex));
+  else if (act === 'toggle-set') toggleSet(String(btn.dataset.ex), Number(btn.dataset.idx));
   else if (act === 'confirm-version') confirmVersion();
   else if (act === 'send-note') sendNote();
   else if (act === 'retry') loadPlanAndCompletions();
@@ -480,11 +452,6 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  if (e.target.matches('[data-input="set"]')) {
-    const d = e.target.dataset;
-    setValue(d.ex, Number(d.idx), d.field, e.target.value.trim().replace(',', '.'));
-    return;
-  }
   if (e.target.matches('[data-input="note"]')) {
     state.note = e.target.value;
     if (state.noteStatus === 'error') state.noteStatus = null;
@@ -492,10 +459,6 @@ document.addEventListener('input', (e) => {
     if (send) send.disabled = !state.note.trim();
   }
 });
-
-document.addEventListener('change', (e) => { if (e.target.matches('[data-input="set"]')) flushSave(); });
-window.addEventListener('pagehide', flushSave);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 
 function closeSheet() {
   const dlg = qs('#sheet');
@@ -528,6 +491,6 @@ if (DEMO) {
     state.authReady = true;
     state.user = user;
     if (user) await loadPlanAndCompletions();
-    else { state.plan = null; state.completions = []; state.sessions = []; state.session = null; state.daySession = null; render(); }
+    else { state.plan = null; state.completions = []; state.session = null; render(); }
   });
 }
