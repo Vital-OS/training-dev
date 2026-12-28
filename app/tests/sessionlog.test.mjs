@@ -53,6 +53,22 @@ test('Zeit-Übung: Sekunden aus dem Plan; ohne Plan-Wert done:true', () => {
   assert.equal(exerciseDone(s.exercises[1]), true);
 });
 
+test('plan-dev target-* Werte werden beim Abhaken als Ist-Satz gespeichert', () => {
+  const targetRoutine = {
+    id: 'target', label: 'Target',
+    exercises: [
+      { id: 'strength', name: 'Kniebeuge', templateSets: [{ targetReps: 8, targetWeight: 60 }] },
+      { id: 'time', name: 'Plank', trackingType: 'duration', templateSets: [{ targetDuration: 45 }] },
+    ],
+  };
+  const targetPlan = { id: 'target-plan', published: { routines: [targetRoutine] } };
+  let s = sessionForDay(null, targetRoutine, targetPlan, '2026-12-28');
+  s = checkSet(s, 'strength', 0, targetRoutine.exercises[0].templateSets[0], true);
+  assert.deepEqual(s.exercises[0].setsArray[0], { reps: '8', weight: '60' });
+  s = checkSet(s, 'time', 0, targetRoutine.exercises[1].templateSets[0], true);
+  assert.deepEqual(s.exercises[1].setsArray[0], { reps: '', weight: '', duration: '45' });
+});
+
 test('Einheit erledigt, wenn jede Übung komplett abgehakt ist', () => {
   let s = sessionForDay(null, routine, plan, '2026-12-28');
   s = checkExercise(s, 'e1', routine.exercises[0].templateSets, true);

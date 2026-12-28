@@ -79,7 +79,11 @@ export function setsSummary(ex = {}) {
   const count = sets ? sets.length : Number(ex.target_sets ?? ex.targetSets ?? 3) || 3;
   const first = sets ? sets[0] ?? {} : {};
   const reps = first.reps ?? first.targetReps ?? ex.target_reps;
-  const weight = first.weight ?? ex.weight;
+  const weight = first.weight ?? first.targetWeight ?? ex.weight ?? ex.target_weight;
+  const duration = first.duration ?? first.targetDuration ?? ex.duration ?? ex.targetDuration;
+  if (duration !== undefined && duration !== null && duration !== '') {
+    return `${count} × ${duration} Sek.`;
+  }
   let out = reps ? `${count} × ${reps}` : `${count} Sätze`;
   if (weight !== undefined && weight !== null && weight !== '') {
     out += ` · ${weight}${typeof weight === 'number' ? ' kg' : ''}`;

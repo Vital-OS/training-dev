@@ -55,7 +55,14 @@ export function checkSet(session, id, setIdx, tpl, on) {
         const { done, ...rest } = s;
         if (!on) return { ...rest, reps: '', weight: '', ...(isTime(e) ? { duration: '' } : {}) };
         const t = tpl || {};
-        const next = { ...rest, reps: isTime(e) ? '' : text(t.reps), weight: isTime(e) ? '' : text(t.weight), ...(isTime(e) ? { duration: text(t.duration) } : {}) };
+        // plan-dev speichert templateSets mit targetReps/targetWeight/targetDuration;
+        // ältere Entwürfe und die Demo verwenden reps/weight/duration.
+        const next = {
+          ...rest,
+          reps: isTime(e) ? '' : text(t.reps ?? t.targetReps),
+          weight: isTime(e) ? '' : text(t.weight ?? t.targetWeight),
+          ...(isTime(e) ? { duration: text(t.duration ?? t.targetDuration) } : {}),
+        };
         return setDone(next, e) ? next : { ...next, done: true };
       });
       return { ...e, setsArray };

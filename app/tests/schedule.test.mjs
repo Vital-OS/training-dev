@@ -90,6 +90,12 @@ test('setsSummary: templateSets mit reps/weight, target_sets, note-frei', () => 
   assert.equal(setsSummary({ templateSets: [{ reps: '8–12' }] }), '1 × 8–12');
 });
 
+test('setsSummary: plan-dev target-* Format', () => {
+  assert.equal(setsSummary({ templateSets: [{ targetReps: 8, targetWeight: 60 }] }), '1 × 8 · 60 kg');
+  assert.equal(setsSummary({ trackingType: 'duration', templateSets: [{ targetDuration: 45 }] }), '1 × 45 Sek.');
+  assert.equal(setsSummary({ target_sets: 3, target_reps: 10, target_weight: 20 }), '3 × 10 · 20 kg');
+});
+
 test('versionOf: published.version, sonst headVersion, sonst 1', () => {
   assert.equal(versionOf(plan([])), 3);
   assert.equal(versionOf({ headVersion: 7 }), 7);
