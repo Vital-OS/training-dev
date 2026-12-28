@@ -22,11 +22,17 @@
    (Neuklienten-Onboarding, Pläne zum Loggen präsentieren), nicht der
    `src/v2`-Neubau. Roadmap v1.6–v1.10 (Punkt 3) ist gestoppt; vieles davon
    (Notiz, Verlauf je Übung, Sync-Badge) kann der Session-Tab schon.
-   Offen: Owner-Go und Zuschnitt der Fusion. Aufräumen: Link „Neu: v2" in
-   `src/session.jsx` und `app/js/main.js` sowie `src/v2` entfernen.
+   Offen: Owner-Go und Zuschnitt der Fusion. Aufräumen (`src/v2`, Links) ist erledigt, siehe RESULTS 2026-12-28.
 8. **Zeit-Sätze ungeprüft:** Stoppuhr/Pausen-Timer nur in Wegwerf-Testseite
    geprüft; Speichern von `duration` in Firestore und Handytest im echten
    Session-Tab stehen aus.
 9. **plan-dev:** `sessionDraft.js` setzt dort noch kein `trackingType`, daher
    bekommen Zeit-Übungen aus dem Plan in fitness-dev das Sekundenfeld nicht
    automatisch.
+10. **Abhaken in `app/` ungeprüft gegen echtes Firestore:** Speichern als
+    Standard-Session (`fitness/{uid}/sessions/{date}`) nur in der Demo geprüft;
+    live deployt, Echt-Login steht aus (siehe Punkt 2). Auch ungesehen: ob der
+    Session-Tab eine von `app/` angelegte Tages-Session sauber weiterbearbeitet.
+11. **Fusion v2 bleibt offen:** Owner-Zuschnitt (Plan-App/Session-Tab) ist
+    nicht entschieden; `app/` bleibt bis dahin die einfache Abhak-Ansicht,
+    Detail-Loggen nur im Session-Tab.
