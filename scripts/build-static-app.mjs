@@ -114,6 +114,12 @@ patch('index.html', [
 // Build the logger after the onboarding assets, before stamping the shared worker.
 const { build } = await import('vite')
 await build()
+// shortcut: standalone training CI lacks the vitalos sibling checkout, add a submodule/package dependency to build v2 there.
+if (existsSync(resolve(root, '../../../vos-fitness/src/main.jsx'))) {
+  await build({ configFile: resolve(root, 'vite.v2.config.mjs') })
+} else {
+  console.log('\n⏭ [training] v2 preview skipped: vos-fitness source not present')
+}
 const sessionFiles = ['session.html', ...readdirSync(resolve(out, 'assets')).map(name => 'assets/' + name)]
 patch('sw.js', [
   ['/* SESSION_FILES */ []', JSON.stringify(sessionFiles.map(file => './' + file))],
