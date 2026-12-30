@@ -18,6 +18,21 @@ Fitness-App; schreibt in dieselben Daten.
 - Älter, nicht anfassen: Plan-App unter `/` (`app/`) und Freeze `/v1/` (`v1/`). Nur ihre Plan-
   Logik (`app/js/schedule.js`, `data.js`) wird von v2 gelesen.
 
+## Dokumentationsvertrag
+
+- Jede Verhaltensänderung, Erweiterung, Architektur- oder Releaseänderung wird
+  im selben Commit in der zuständigen Repo-Doku beschrieben.
+- Einstieg und technische Zuständigkeiten: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Firebase-Projekt, Client-Konfiguration und Hosting: [`docs/FIREBASE.md`](docs/FIREBASE.md).
+- Produktablauf und Screens: [`docs/DESIGN.md`](docs/DESIGN.md). Datenverträge
+  dort und in der Architektur-Doku zusammen mit dem Code aktuell halten.
+- Dieses Repo besitzt keine Cloud-Function-Implementierung. Änderungen an deren
+  Code und Deploy gehören ins Repo
+  [Vital-OS/fitness-functions](https://github.com/Vital-OS/fitness-functions),
+  dokumentiert in dessen `docs/CLOUD-FUNCTIONS.md` und `docs/FIREBASE.md`.
+- `RESULTS.md` bleibt gemäß Owner-Regel uncommitted; dauerhafte technische
+  Dokumentation gehört in die verlinkten Repo-Dokumente.
+
 ## Arbeiten
 - `pnpm test` (Logik in `src/v2/logic.js`), `pnpm build`, `pnpm dev` (Port 8920, Demo-Modus).
 - **Immer committen und pushen** (Owner 2026-12-27), Tags mitpushen. Deploy bleibt manuell: `pnpm deploy`.
